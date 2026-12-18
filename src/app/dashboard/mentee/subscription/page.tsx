@@ -12,7 +12,6 @@ interface Tier {
   pricePerMonth: number;
   features: string[];
   isActive: boolean;
-  zeffyUrl?: string;
 }
 
 interface Subscription {
@@ -20,7 +19,19 @@ interface Subscription {
   plan_id: string;
   status: string;
   expires_at?: string | null;
+  auto_renew?: boolean;
+  stripe_subscription_id?: string | null;
 }
+
+// Messages for when Stripe sends people back here.
+const RETURN_MESSAGES: Record<string, { type: 'success' | 'error'; text: string }> = {
+  success: {
+    type: 'success',
+    text: 'Thank you! Your payment went through. Your plan unlocks in a moment; refresh if it doesn’t show yet.',
+  },
+  cancelled: { type: 'error', text: 'Checkout was cancelled. You haven’t been charged.' },
+  free: { type: 'success', text: 'You’re on the Free plan.' },
+};
 
 export default function MenteeSubscriptionPage() {
   const [tiers, setTiers] = useState<Tier[]>([]);
@@ -29,6 +40,7 @@ export default function MenteeSubscriptionPage() {
   const [loading, setLoading] = useState(true);
   const [actionMsg, setActionMsg] = useState('');
   const [actionType, setActionType] = useState<'success' | 'error' | ''>('');
+  const [busy, setBusy] = useState<string | null>(null);
 
   useEffect(() => {
     const load = async () => {
@@ -47,41 +59,84 @@ export default function MenteeSubscriptionPage() {
         );
       }
       setLoading(false);
+
+      const returned = new URLSearchParams(window.location.search).get('checkout');
+      const message = returned ? RETURN_MESSAGES[returned] : undefined;
+      if (message) {
+        setActionType(message.type);
+        setActionMsg(message.text);
+        window.history.replaceState(null, '', window.location.pathname);
+      }
     };
     load();
   }, []);
 
+  const showError = (text: string) => {
+    setActionType('error');
+    setActionMsg(text);
+  };
+
+  // Send them to Stripe's secure payment page (or straight back for Free).
   const handleSubscribe = async (tierId: string) => {
     setActionMsg('');
-    const res = await fetch('/api/subscriptions/checkout', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tierId }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setActionType('error');
-      setActionMsg(data.error ?? 'Failed to start checkout');
-      return;
-    }
-    if (data.zeffyUrl) {
-      window.open(data.zeffyUrl, '_blank');
-    } else if (data.url) {
+    setBusy(tierId);
+    try {
+      const res = await fetch('/api/subscriptions/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tierId }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.url) {
+        showError(data.error ?? 'Could not start checkout.');
+        setBusy(null);
+        return;
+      }
       window.location.href = data.url;
+    } catch {
+      showError('Could not start checkout.');
+      setBusy(null);
+    }
+  };
+
+  // Stripe's billing page: card, receipts, cancel.
+  const handleManageBilling = async () => {
+    setActionMsg('');
+    setBusy('billing');
+    try {
+      const res = await fetch('/api/subscriptions/portal', { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok || !data.url) {
+        showError(data.error ?? 'Could not open billing.');
+        setBusy(null);
+        return;
+      }
+      window.location.href = data.url;
+    } catch {
+      showError('Could not open billing.');
+      setBusy(null);
     }
   };
 
   const handleCancel = async () => {
-    if (!confirm('Are you sure you want to cancel your subscription?')) return;
+    const paidByCard = Boolean(sub?.stripe_subscription_id);
+    const question = paidByCard
+      ? 'Cancel your membership? You keep your plan until the end of the month you’ve paid for.'
+      : 'Are you sure you want to cancel your subscription?';
+    if (!confirm(question)) return;
     const res = await fetch('/api/subscriptions/cancel', { method: 'POST' });
     const data = await res.json();
     if (!res.ok) {
-      setActionType('error');
-      setActionMsg(data.error ?? 'Failed to cancel');
+      showError(data.error ?? 'Failed to cancel');
+      return;
+    }
+    setActionType('success');
+    if (paidByCard) {
+      setActionMsg('Your plan won’t renew. You keep it until the date shown.');
+      setSub((s) => (s ? { ...s, auto_renew: false } : s));
     } else {
-      setActionType('success');
       setActionMsg('Subscription cancelled.');
-      setSub((s) => s ? { ...s, status: 'cancelled' } : s);
+      setSub((s) => (s ? { ...s, status: 'cancelled' } : s));
     }
   };
 
@@ -114,15 +169,35 @@ export default function MenteeSubscriptionPage() {
           <span className={`${styles.badge} ${styles[`badge-${sub.status}`]}`}>
             {sub.status}
           </span>
-          {sub.expires_at && (
+          {sub.status === 'paused' && sub.stripe_subscription_id && (
             <div className={styles.renewDate}>
-              Renews {new Date(sub.expires_at).toLocaleDateString()}
+              Your last payment didn&apos;t go through. Update your card under Manage billing to
+              get your plan back.
+            </div>
+          )}
+          {sub.expires_at && currentTier.pricePerMonth > 0 && (
+            <div className={styles.renewDate}>
+              {sub.auto_renew === false ? 'Ends' : 'Renews'}{' '}
+              {new Date(sub.expires_at).toLocaleDateString()}
             </div>
           )}
           {currentTier.pricePerMonth > 0 ? (
-            <button onClick={handleCancel} className={styles.cancelBtn}>
-              Cancel Subscription
-            </button>
+            <div className={styles.planActions}>
+              {sub.stripe_subscription_id && (
+                <button
+                  onClick={handleManageBilling}
+                  className={styles.manageBtn}
+                  disabled={busy === 'billing'}
+                >
+                  {busy === 'billing' ? 'Opening…' : 'Manage billing'}
+                </button>
+              )}
+              {sub.auto_renew !== false && (
+                <button onClick={handleCancel} className={styles.cancelBtn}>
+                  Cancel Subscription
+                </button>
+              )}
+            </div>
           ) : (
             <div className={styles.renewDate}>
               The Free plan has no payments, so there&apos;s nothing to cancel. Upgrade below any
@@ -162,8 +237,13 @@ export default function MenteeSubscriptionPage() {
                 <button
                   onClick={() => handleSubscribe(tier._id)}
                   className={styles.subscribeBtn}
+                  disabled={busy !== null}
                 >
-                  {tier.zeffyUrl ? 'Donate via Zeffy' : 'Subscribe'}
+                  {busy === tier._id
+                    ? 'Opening checkout…'
+                    : tier.pricePerMonth > 0
+                      ? `Join ${tier.name}`
+                      : 'Switch to Free'}
                 </button>
               )}
             </div>

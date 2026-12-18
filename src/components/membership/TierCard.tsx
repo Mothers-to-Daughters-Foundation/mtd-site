@@ -10,7 +10,6 @@ interface TierCardProps {
   description: string;
   pricePerMonth: number;
   features: string[];
-  zeffyUrl?: string;
   isDefault?: boolean;
   theme?: TierTheme;
 }
@@ -21,7 +20,6 @@ export default function TierCard({
   description,
   pricePerMonth,
   features,
-  zeffyUrl,
   isDefault,
   theme = 'flight',
 }: TierCardProps) {
@@ -46,23 +44,12 @@ export default function TierCard({
         </ul>
       )}
       <div className={styles.cta}>
-        {zeffyUrl ? (
-          <a
-            href={zeffyUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={styles.btn}
-          >
-            Donate via Zeffy
-          </a>
-        ) : (
-          <Link
-            href={appHref(`/register?tier=${id}`)}
-            className={`${styles.btn} ${isDefault ? styles.btnFeatured : ''}`}
-          >
-            Get Started
-          </Link>
-        )}
+        <Link
+          href={appHref(`/register?tier=${id}`)}
+          className={`${styles.btn} ${isDefault ? styles.btnFeatured : ''}`}
+        >
+          Get Started
+        </Link>
       </div>
     </div>
   );

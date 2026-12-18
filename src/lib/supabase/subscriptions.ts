@@ -31,6 +31,8 @@ export interface Subscription {
 
   is_current: boolean;
 
+  stripe_subscription_id?: string | null;
+
   created_at: string;
 
   updated_at: string;
@@ -101,8 +103,8 @@ export async function updateSubscription(
 }
 
 /**
- * Canonical "mark a mentee's subscription active" path. Used by the Zeffy stub
- * webhook and by the admin manual-activation control. Upserts the user's
+ * Canonical "mark a mentee's subscription active" path. Used by the Stripe
+ * webhook and by the admin plan picker. Upserts the user's
  * current subscription as active, deactivates any older current rows, and
  * triggers auto-matching. Never throws — returns { ok, error? }.
  */
@@ -110,6 +112,10 @@ export async function activateSubscription(input: {
   userId: string;
   planId: string;
   billingCycle?: "monthly" | "yearly";
+  /** Paid-through date from the payment provider. Defaults to one cycle from now. */
+  expiresAt?: string;
+  autoRenew?: boolean;
+  stripeSubscriptionId?: string | null;
 }): Promise<{ ok: boolean; error?: string }> {
   try {
     const admin = createAdminClient();
@@ -126,7 +132,7 @@ export async function activateSubscription(input: {
 
     const now = new Date();
     const nowIso = now.toISOString();
-    const expiresAt = computeExpiry(now, cycle);
+    const expiresAt = input.expiresAt ?? computeExpiry(now, cycle);
 
     const { data: existing } = await admin
       .from("subscriptions")
@@ -142,9 +148,12 @@ export async function activateSubscription(input: {
       billing_cycle: cycle,
       expires_at: expiresAt,
       cancelled_at: null,
-      auto_renew: true,
+      auto_renew: input.autoRenew ?? true,
       is_current: true,
       updated_at: nowIso,
+      // Set by the admin picker too (to null), so a hand-picked plan is never
+      // mistaken for a Stripe-billed one.
+      stripe_subscription_id: input.stripeSubscriptionId ?? null,
     };
 
     let currentId: string;

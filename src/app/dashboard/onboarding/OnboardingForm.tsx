@@ -221,10 +221,9 @@ export default function OnboardingForm({ initialName = '' }: { initialName?: str
           body: JSON.stringify({ tierId: data.planId }),
         });
         const cd = await c.json().catch(() => ({}));
-        // Checkout returns a Zeffy link ({ zeffyUrl }); fall back to the legacy
-        // `url` field just in case, then to the pending page.
-        const checkoutUrl = c.ok ? (cd.zeffyUrl ?? cd.url) : null;
-        window.location.href = checkoutUrl ?? '/dashboard/mentee/subscription?pending=1';
+        // Checkout returns Stripe's payment page ({ url }). If that fails, the
+        // Subscription page lets them try again.
+        window.location.href = (c.ok && cd.url) || '/dashboard/mentee/subscription';
         return;
       }
       window.location.href = '/dashboard/mentee';

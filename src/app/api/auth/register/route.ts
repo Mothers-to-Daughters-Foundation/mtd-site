@@ -8,9 +8,14 @@ import { rateLimit } from '@/lib/rateLimit';
 const registerSchema = z.object({
   email: z.string().email('Invalid email address'),
   password: z.string().min(8, 'Password must be at least 8 characters'),
+  joinCode: z.string({ error: 'Enter your join code' }).trim().min(1, 'Enter your join code'),
 });
 
-// Public sign-up is for mentees only. Mentor accounts are created by an admin
+const BAD_CODE =
+  "That join code isn't valid. It may have expired or been used up. Ask the MTD team for a new one.";
+
+// Sign-up is invite-only: every new account needs a join code an admin made
+// (Dashboard > Join Codes). Public sign-up is for mentees only. Mentor accounts are created by an admin
 // (POST /api/admin/users).
 const role = 'mentee';
 
@@ -35,9 +40,23 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { email, password } = parsed.data;
+    const { email, password, joinCode } = parsed.data;
 
     const supabase = createAdminClient();
+
+    // Claim a place on the code first. This is atomic, so two people can't
+    // both take the last use of a code.
+    const { data: joinCodeId, error: codeError } = await supabase.rpc('redeem_join_code', {
+      p_code: joinCode,
+    });
+    if (codeError) {
+      console.error('[register] join code error', codeError);
+      return NextResponse.json({ error: 'Could not check the join code. Try again.' }, { status: 500 });
+    }
+    if (!joinCodeId) {
+      return NextResponse.json({ error: BAD_CODE }, { status: 400 });
+    }
+    const releaseCode = () => supabase.rpc('release_join_code', { p_id: joinCodeId });
 
     // Create the auth user via Supabase Admin API (auto-confirms email)
     const { data: authData, error: authError } = await supabase.auth.admin.createUser({
@@ -47,6 +66,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (authError) {
+      await releaseCode();
       if (authError.code === 'email_exists' || /already/i.test(authError.message)) {
         return NextResponse.json(
           { error: 'An account with this email already exists' },
@@ -63,12 +83,14 @@ export async function POST(req: NextRequest) {
     const { error: profileError } = await saveNewUserProfile(supabase, {
       id: user.id,
       role,
+      join_code_id: joinCodeId,
     });
 
     if (profileError) {
       // Roll back so the email can be used to register again
       console.error('[register] profile insert error', profileError);
       await rollbackNewUser(supabase, user.id);
+      await releaseCode();
       return NextResponse.json({ error: 'Failed to create user profile' }, { status: 500 });
     }
 

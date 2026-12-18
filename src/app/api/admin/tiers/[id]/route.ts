@@ -18,7 +18,6 @@ const updatePlanSchema = z.object({
   pricePerMonth: z.number().min(0).optional(),
   isActive: z.boolean().optional(),
   maxMentees: z.number().min(1).optional(),
-  zeffyUrl: z.string().optional(),
 });
 
 export async function PATCH(
@@ -43,10 +42,7 @@ export async function PATCH(
       );
     }
 
-    const plan = await updatePlan(
-      params.id,
-      parsed.data
-    );
+    const plan = await updatePlan(params.id, parsed.data);
 
     if (!plan) {
       return NextResponse.json(

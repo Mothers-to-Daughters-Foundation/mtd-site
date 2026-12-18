@@ -9,22 +9,8 @@ export async function signIn(email: string, password: string) {
   });
 }
 
-export async function signUp(
-  email: string,
-  password: string,
-  metadata: {
-    full_name: string;
-    role: "mentor" | "mentee";
-  }
-) {
-  return await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-      data: metadata,
-    },
-  });
-}
+// No client-side sign-up: accounts are created by /api/auth/register, which
+// checks the join code.
 
 export async function signOut() {
   return await supabase.auth.signOut();

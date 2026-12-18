@@ -1,4 +1,4 @@
-/** Public Zeffy organization page for Mothers to Daughters Inc. */
+/** Public Zeffy organization page for Mothers to Daughters Inc. (donations). */
 export const ZEFFY_ORGANIZATION_URL =
   'https://www.zeffy.com/en-US/organizations/mothers-to-daughters-inc';
 

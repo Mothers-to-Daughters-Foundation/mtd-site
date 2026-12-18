@@ -109,9 +109,9 @@ export default function LoginPage() {
       </form>
 
       <p className={styles.footer}>
-        Don&apos;t have an account?{' '}
+        Have a join code?{' '}
         <Link href="/register" className={styles.link}>
-          Create one
+          Create your account
         </Link>
       </p>
     </>
