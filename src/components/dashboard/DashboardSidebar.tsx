@@ -16,6 +16,7 @@ const supabase = createClient();
 const adminNav = [
   { href: "/dashboard/admin", label: "Overview", exact: true },
   { href: "/dashboard/admin/users", label: "Users" },
+  { href: "/dashboard/admin/join-codes", label: "Join Codes" },
   { href: "/dashboard/admin/tiers", label: "Subscription Tiers" },
   { href: "/dashboard/admin/matches", label: "Matchmaking Panel" },
   { href: "/dashboard/admin/resources", label: "Resources" },

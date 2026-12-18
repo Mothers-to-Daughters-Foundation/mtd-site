@@ -12,7 +12,6 @@ interface Tier {
   features: string[];
   isActive: boolean;
   isDefault?: boolean;
-  zeffyUrl?: string;
 }
 
 interface TierEditorProps {
@@ -27,7 +26,6 @@ const emptyForm = (): Omit<Tier, '_id'> => ({
   features: [],
   isActive: true,
   isDefault: false,
-  zeffyUrl: '',
 });
 
 export default function TierEditor({ tiers: initialTiers }: TierEditorProps) {
@@ -57,7 +55,6 @@ export default function TierEditor({ tiers: initialTiers }: TierEditorProps) {
       features: tier.features,
       isActive: tier.isActive,
       isDefault: tier.isDefault ?? false,
-      zeffyUrl: tier.zeffyUrl ?? '',
     });
     setFeaturesRaw(tier.features.join('\n'));
     setShowModal(true);
@@ -263,20 +260,6 @@ export default function TierEditor({ tiers: initialTiers }: TierEditorProps) {
                   rows={4}
                   placeholder="Weekly check-ins&#10;Access to resources&#10;Community access"
                 />
-              </div>
-              <div className={styles.field}>
-                <label htmlFor="tier-zeffy">Zeffy link or embed code</label>
-                <textarea
-                  id="tier-zeffy"
-                  name="zeffyUrl"
-                  value={form.zeffyUrl}
-                  onChange={handleChange}
-                  rows={3}
-                  placeholder="Paste the embed code (Zeffy: Campaign → ⋯ → Share → More ways to share → Embed), or a https://www.zeffy.com/… link"
-                />
-                <small>
-                  With the embed code, members pay without leaving the site. A plain link opens Zeffy in a new tab.
-                </small>
               </div>
               <div className={styles.checkboxRow}>
                 <label className={styles.checkboxLabel}>

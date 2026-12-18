@@ -33,9 +33,26 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
   const admin = createAdminClient();
   const body = parsed.data;
 
-  // Put a member on a plan by hand, e.g. after a Zeffy payment the site
-  // couldn't match. Takes effect on their next page load.
+  // Put a member on a plan by hand, e.g. a sponsored or comped membership.
+  // Takes effect on their next page load.
   if ("planId" in body) {
+    // A card-paying member's plan lives in Stripe; overriding it here would
+    // leave Stripe charging them for the old one.
+    const { data: current } = await admin
+      .from("subscriptions")
+      .select("stripe_subscription_id, auto_renew")
+      .eq("user_id", params.id)
+      .eq("is_current", true)
+      .maybeSingle();
+    if (current?.stripe_subscription_id && current.auto_renew) {
+      return NextResponse.json(
+        {
+          error:
+            "This member pays by card through Stripe. Cancel their subscription in Stripe first, then set the plan here.",
+        },
+        { status: 409 }
+      );
+    }
     const result = await activateSubscription({ userId: params.id, planId: body.planId });
     if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 });
     await createAuditLog({

@@ -6,7 +6,6 @@ import {
 } from "@/lib/supabase/plans";
 import { requireAdmin } from "@/lib/auth-guards";
 import { z } from "zod";
-import { normalizeZeffyInput } from "@/lib/zeffy";
 
 const updatePlanSchema = z.object({
   name: z.string().min(1).optional(),
@@ -19,7 +18,6 @@ const updatePlanSchema = z.object({
   pricePerMonth: z.number().min(0).optional(),
   isActive: z.boolean().optional(),
   maxMentees: z.number().min(1).optional(),
-  zeffyUrl: z.string().optional(),
 });
 
 export async function PATCH(
@@ -44,16 +42,7 @@ export async function PATCH(
       );
     }
 
-    const updates = { ...parsed.data };
-    if (updates.zeffyUrl !== undefined) {
-      const zeffyUrl = normalizeZeffyInput(updates.zeffyUrl);
-      if (zeffyUrl === null) {
-        return NextResponse.json({ error: "Zeffy link must be a zeffy.com address, or paste the embed code Zeffy gives you." }, { status: 400 });
-      }
-      updates.zeffyUrl = zeffyUrl;
-    }
-
-    const plan = await updatePlan(params.id, updates);
+    const plan = await updatePlan(params.id, parsed.data);
 
     if (!plan) {
       return NextResponse.json(

@@ -1,5 +1,4 @@
 import { getPublicPlans, type Plan } from '@/lib/supabase/plans';
-import { zeffyPaymentUrl } from '@/lib/zeffy';
 import TierCard from '@/components/membership/TierCard';
 import { priceRank, tierTheme } from '@/components/membership/TierArt';
 import styles from './page.module.css';
@@ -57,9 +56,6 @@ export default async function MembershipPage() {
                 ),
               )}
               features={planFeatures(tier)}
-              zeffyUrl={
-                tier.monthly_price > 0 ? zeffyPaymentUrl(tier.zeffy_url) : undefined
-              }
             />
           ))}
         </section>
@@ -101,7 +97,7 @@ const faqs = [
   },
   {
     q: 'What payment methods do you accept?',
-    a: 'We accept payments via Zeffy for all membership plans.',
+    a: 'Memberships are paid monthly by card through Stripe, our secure payment processor. Donations are still made through Zeffy.',
   },
   {
     q: 'I have more questions.',

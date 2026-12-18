@@ -42,7 +42,6 @@ export async function GET() {
       pricePerMonth: plan.monthly_price,
       features: planFeatures(plan),
       isActive: plan.is_active,
-      zeffyUrl: plan.zeffy_url ?? undefined,
     }));
 
     return NextResponse.json(tiers);

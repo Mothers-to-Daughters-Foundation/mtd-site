@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth-guards";
 import { z } from "zod";
-import { normalizeZeffyInput } from "@/lib/zeffy";
 
 // Matches what the admin Tiers editor sends (price in cents).
 const createPlanSchema = z.object({
@@ -14,7 +13,6 @@ const createPlanSchema = z.object({
   pricePerMonth: z.number().min(0),
   maxMentees: z.number().int().min(1).default(1),
   isActive: z.boolean().default(true),
-  zeffyUrl: z.string().optional(),
 });
 
 export async function GET() {
@@ -70,13 +68,6 @@ export async function POST(req: NextRequest) {
     mentor_limit: input.maxMentees,
     is_active: input.isActive,
   };
-  if (input.zeffyUrl !== undefined) {
-    const zeffyUrl = normalizeZeffyInput(input.zeffyUrl);
-    if (zeffyUrl === null) {
-      return NextResponse.json({ error: "Zeffy link must be a zeffy.com address, or paste the embed code Zeffy gives you." }, { status: 400 });
-    }
-    row.zeffy_url = zeffyUrl;
-  }
 
   const { data, error } = await supabase
     .from("plans")

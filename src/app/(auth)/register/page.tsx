@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, FormEvent } from 'react';
+import { useEffect, useState, FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { signIn } from '@/lib/supabase/auth';
@@ -9,12 +9,19 @@ import styles from './page.module.css';
 export default function RegisterPage() {
   const router = useRouter();
   const [formData, setFormData] = useState({
+    joinCode: '',
     email: '',
     password: '',
     confirmPassword: '',
   });
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
+
+  // Invite links look like /register?code=ABCD-EFGH; fill the code in for them.
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get('code');
+    if (code) setFormData((prev) => ({ ...prev, joinCode: code.toUpperCase() }));
+  }, []);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -23,6 +30,11 @@ export default function RegisterPage() {
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrorMessage('');
+
+    if (!formData.joinCode.trim()) {
+      setErrorMessage('Enter the join code the MTD team gave you.');
+      return;
+    }
 
     if (formData.password !== formData.confirmPassword) {
       setErrorMessage('Passwords do not match.');
@@ -41,6 +53,7 @@ export default function RegisterPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          joinCode: formData.joinCode,
           email: formData.email,
           password: formData.password,
         }),
@@ -80,10 +93,28 @@ export default function RegisterPage() {
           MTD
         </Link>
         <h1 className={styles.title}>Create your account</h1>
-        <p className={styles.subtitle}>Join the MTD community as a mentee</p>
+        <p className={styles.subtitle}>
+          Joining is by invitation. Use the join code the MTD team sent you.
+        </p>
       </div>
 
       <form onSubmit={handleSubmit} className={styles.form} noValidate>
+        <div className={styles.field}>
+          <label htmlFor="joinCode">Join code</label>
+          <input
+            type="text"
+            id="joinCode"
+            name="joinCode"
+            value={formData.joinCode}
+            onChange={handleChange}
+            required
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            placeholder="ABCD-EFGH"
+          />
+        </div>
+
         <div className={styles.field}>
           <label htmlFor="email">Email address</label>
           <input
@@ -140,6 +171,13 @@ export default function RegisterPage() {
           {status === 'submitting' ? 'Creating account…' : 'Create Account'}
         </button>
       </form>
+
+      <p className={styles.footer}>
+        Need a code?{' '}
+        <Link href="/contact" className={styles.link}>
+          Contact us
+        </Link>
+      </p>
 
       <p className={styles.footer}>
         Mentoring with us? Your account is set up by the MTD team.
