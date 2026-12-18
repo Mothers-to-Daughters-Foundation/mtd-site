@@ -28,11 +28,11 @@ export async function getMenteeAccess(userId: string): Promise<MenteeAccess> {
       .eq('is_current', true)
       .maybeSingle();
 
-    let plan: { monthly_price: number | string } | null = null;
+    let plan: { monthly_price: number | string; yearly_price?: number | string | null } | null = null;
     if (sub?.plan_id) {
       const { data: p } = await admin
         .from('plans')
-        .select('monthly_price')
+        .select('monthly_price, yearly_price')
         .eq('id', sub.plan_id)
         .single();
       plan = p ?? null;

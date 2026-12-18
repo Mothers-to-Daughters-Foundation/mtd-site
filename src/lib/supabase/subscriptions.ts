@@ -106,7 +106,7 @@ export async function updateSubscription(
  * Canonical "mark a mentee's subscription active" path. Used by the Stripe
  * webhook and by the admin plan picker. Upserts the user's
  * current subscription as active, deactivates any older current rows, and
- * triggers auto-matching. Never throws — returns { ok, error? }.
+ * triggers auto-matching. Never throws, returns { ok, error? }.
  */
 export async function activateSubscription(input: {
   userId: string;

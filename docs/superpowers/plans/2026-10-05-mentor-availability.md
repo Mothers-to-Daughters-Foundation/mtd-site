@@ -13,14 +13,14 @@
 - Slot `status` is exactly one of `'open'`, `'pending'`, `'booked'`. Transitions: create→`open`; mentee request `open`→`pending`; mentor approve `pending`→`booked`; mentor decline `pending`→`open`.
 - **First-come:** a slot holds at most one pending request. A mentee may request only a slot whose status is `open`; requesting sets it `pending` and locks out others until declined.
 - A mentee may request a slot **only** when (a) an active mentorship links the mentee to the slot's `mentor_id` AND (b) `getMenteeAccess(menteeId).hasAccess` is true (the existing paid gate). Free or unmatched mentees cannot request.
-- Approval reuses the existing `createSession(...)` — never build a parallel meeting list.
+- Approval reuses the existing `createSession(...)`, never build a parallel meeting list.
 - Mentor-side writes (create/delete/approve/decline) use the user-scoped server client under RLS `mentor_id = (select auth.uid())`. Mentee request writes use the admin client after explicit verification (mirroring `src/lib/matching-service.ts`).
 - Never print secrets. Migrations are applied live with `node scripts/apply-sql.mjs <file.sql>` (reads `SUPABASE_ACCESS_TOKEN` from `.env.local`).
-- Notifications in the mentee→mentor direction (`booking_requested`) must be inserted with the admin client inside the request action — RLS blocks a mentee from inserting a notification for another user. Mentor→mentee notifications may use `notifyUser`/`notifyUsers` (allowed by the existing `"Users create legitimate notifications"` policy).
+- Notifications in the mentee→mentor direction (`booking_requested`) must be inserted with the admin client inside the request action, RLS blocks a mentee from inserting a notification for another user. Mentor→mentee notifications may use `notifyUser`/`notifyUsers` (allowed by the existing `"Users create legitimate notifications"` policy).
 
 ---
 
-### Task 1: Database migration — `mentor_availability` table + RLS
+### Task 1: Database migration, `mentor_availability` table + RLS
 
 **Files:**
 - Create: `supabase/migrations/0010_mentor_availability.sql`
@@ -110,7 +110,7 @@ git commit -m "Add mentor_availability table + RLS for booking requests"
 - Produces:
   - `type SlotStatus = 'open' | 'pending' | 'booked'`
   - `type AvailabilitySlot = { id: string; mentorId: string; startsAt: string; endsAt: string; status: SlotStatus; requestedBy: string | null; requestNote: string | null; sessionId: string | null }`
-  - `validateSlot(input: { startsAt: string; endsAt: string; now?: Date }): string | null` — returns an error message, or `null` when valid.
+  - `validateSlot(input: { startsAt: string; endsAt: string; now?: Date }): string | null`, returns an error message, or `null` when valid.
   - `canRequest(slot: { status: SlotStatus }): boolean`
   - `canApprove(slot: { status: SlotStatus }): boolean`
   - `canDecline(slot: { status: SlotStatus }): boolean`
@@ -195,7 +195,7 @@ describe('transition guards', () => {
 - [ ] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run src/lib/availability.test.ts`
-Expected: FAIL — cannot resolve `./availability` (module does not exist yet).
+Expected: FAIL, cannot resolve `./availability` (module does not exist yet).
 
 - [ ] **Step 3: Implement the module**
 
@@ -623,7 +623,7 @@ export async function declineRequest(slotId: string): Promise<Result> {
 - [ ] **Step 3: Type-check**
 
 Run: `npx tsc --noEmit`
-Expected: no errors. (Do NOT run `next build` — the dev server may be live; a build clobbers its `.next`.)
+Expected: no errors. (Do NOT run `next build`, the dev server may be live; a build clobbers its `.next`.)
 
 - [ ] **Step 4: Re-run the unit tests (guards unchanged, confirm nothing broke)**
 
@@ -1138,7 +1138,7 @@ git commit -m "Add Availability links to mentor and mentee dashboard navs"
 
 ## Final verification (after all tasks)
 
-- [ ] `npx vitest run` — all suites pass (existing + new `availability.test.ts`).
-- [ ] `npx tsc --noEmit` — clean.
+- [ ] `npx vitest run`, all suites pass (existing + new `availability.test.ts`).
+- [ ] `npx tsc --noEmit`, clean.
 - [ ] Production build: only after stopping any running `next dev` (a build clobbers the dev server's `.next`). Run `npx next build` and confirm it compiles.
 - [ ] Restart the dev server for manual QA.

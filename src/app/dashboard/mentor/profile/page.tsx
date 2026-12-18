@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, FormEvent } from 'react';
+import Switch from '@/components/ui/Switch';
 import { createClient } from '@/lib/supabase/client';
 import AvatarUpload from '@/components/dashboard/AvatarUpload';
 import ChangePasswordForm from '@/components/dashboard/ChangePasswordForm';
@@ -33,6 +34,8 @@ export default function MentorProfilePage() {
   >('idle');
 
   const [error, setError] = useState('');
+  const [availableForMatching, setAvailableForMatching] = useState(true);
+  const [matchingNote, setMatchingNote] = useState('');
 
   useEffect(() => {
     async function loadProfile() {
@@ -53,6 +56,7 @@ export default function MentorProfilePage() {
       if (error || !data) return;
 
       setAvatarUrl(data.avatar_url ?? null);
+      setAvailableForMatching(data.available_for_matching !== false);
 
       setMatching({
         careerAreas: data.career_areas ?? [],
@@ -140,6 +144,27 @@ export default function MentorProfilePage() {
     }
   };
 
+  // Saves at once. Off = legacy member: still in M2D, just no new mentees.
+  const toggleMatching = async (on: boolean) => {
+    if (!userId) return;
+    setAvailableForMatching(on);
+    setMatchingNote('');
+    const { error: saveError } = await supabase
+      .from('user_profiles')
+      .update({ available_for_matching: on })
+      .eq('id', userId);
+    if (saveError) {
+      setAvailableForMatching(!on);
+      setMatchingNote('Could not save. Please try again.');
+      return;
+    }
+    setMatchingNote(
+      on
+        ? 'You are active for matching.'
+        : 'You are now a legacy member. Your current mentees stay with you; you won’t get new matches.'
+    );
+  };
+
   return (
     <div className={styles.page}>
       <div className={styles.header}>
@@ -149,6 +174,27 @@ export default function MentorProfilePage() {
           Update your mentor information
         </p>
       </div>
+
+      <section className={styles.matchingCard} aria-labelledby="matching-heading">
+        <h2 id="matching-heading" className={styles.matchingTitle}>
+          Mentor matching
+        </h2>
+        <Switch
+          id="available-for-matching"
+          checked={availableForMatching}
+          onChange={toggleMatching}
+          label="Active for matching"
+          stateText={['On', 'Off: legacy member']}
+          disabled={!userId}
+        />
+        <p className={styles.matchingHelp}>
+          Turn this off to become a legacy member. You stay in the M2D community and keep your
+          current mentees, but we won&apos;t match you with new ones.
+        </p>
+        <p className={styles.matchingHelp} role="status">
+          {matchingNote}
+        </p>
+      </section>
 
       <form
         onSubmit={handleSubmit}

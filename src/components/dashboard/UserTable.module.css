@@ -278,3 +278,8 @@
   justify-content: flex-end;
   gap: var(--spacing-2);
 }
+
+.planSelect {
+  text-transform: none;
+  max-width: 220px;
+}

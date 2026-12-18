@@ -47,7 +47,20 @@ export async function GET(req: NextRequest) {
       ? await getUsersByRole(role)
       : await getAllUsers();
 
-    return NextResponse.json({ users });
+    // Mentors switched off for matching are legacy members.
+    const { data: legacy } = await createAdminClient()
+      .from("user_profiles")
+      .select("id")
+      .eq("role", "mentor")
+      .eq("available_for_matching", false);
+    const legacyIds = new Set((legacy ?? []).map((r) => r.id));
+
+    return NextResponse.json({
+      users: users.map((u: { id: string }) => ({
+        ...u,
+        available_for_matching: !legacyIds.has(u.id),
+      })),
+    });
   } catch (error) {
     console.error("[admin/users GET]", error);
 
@@ -113,6 +126,8 @@ export async function POST(req: NextRequest) {
       id: authData.user.id,
       full_name: name,
       role: "mentor",
+      // Set up by an admin, so no self-onboarding or plan step.
+      onboarding_completed: true,
       career_areas: careerAreas,
       motivations,
       career_goals: careerGoals,

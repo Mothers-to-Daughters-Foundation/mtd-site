@@ -18,6 +18,10 @@ const updatePlanSchema = z.object({
   pricePerMonth: z.number().min(0).optional(),
   isActive: z.boolean().optional(),
   maxMentees: z.number().min(1).optional(),
+  pricePerYear: z.number().int().min(0).optional(),
+  audience: z.enum(["mentee", "mentor"]).nullable().optional(),
+  minAge: z.number().int().min(0).max(120).nullable().optional(),
+  maxAge: z.number().int().min(0).max(120).nullable().optional(),
 });
 
 export async function PATCH(

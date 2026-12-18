@@ -36,4 +36,8 @@ describe('evaluateMenteeAccess', () => {
     expect(evaluateMenteeAccess('mentee', { status: 'active', expires_at: future }, { monthly_price: '5000.00' }, NOW).hasAccess).toBe(true);
     expect(evaluateMenteeAccess('mentee', { status: 'active', expires_at: future }, { monthly_price: '0.00' }, NOW).reason).toBe('free_tier');
   });
+  it('unlocks an annual-only plan (no monthly price)', () => {
+    const patron = { monthly_price: 0, yearly_price: 200000 };
+    expect(evaluateMenteeAccess('mentee', { status: 'active', expires_at: future }, patron, NOW).hasAccess).toBe(true);
+  });
 });

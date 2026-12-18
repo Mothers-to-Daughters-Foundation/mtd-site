@@ -11,13 +11,20 @@ import {
   type Option,
 } from '@/lib/onboarding-options';
 import { MIN_MEMBER_AGE, checkAge } from '@/lib/age';
+import { formatPrice } from '@/lib/plan-eligibility';
 import styles from './onboarding.module.css';
+
+type Role = 'mentee' | 'mentor';
+type Cycle = 'monthly' | 'yearly';
 
 type Plan = {
   _id: string;
   name: string;
   description: string;
   pricePerMonth: number;
+  pricePerYear: number;
+  billing: Cycle[];
+  ageLabel: string | null;
 };
 
 type Answers = {
@@ -33,11 +40,13 @@ type Answers = {
   opportunityOther: string;
   businessExperience: string;
   aboutMe: string;
+  expertise: string;
   planId: string;
+  billingCycle: Cycle | '';
 };
 
 type ListKey = 'interests' | 'motivations' | 'careerGoals' | 'successValues' | 'opportunityValues';
-type TextKey = 'careerGoalsOther' | 'successOther' | 'opportunityOther' | 'aboutMe';
+type TextKey = 'careerGoalsOther' | 'successOther' | 'opportunityOther' | 'aboutMe' | 'expertise';
 
 type Step =
   | { id: 'intro' }
@@ -54,10 +63,11 @@ type Step =
       compact?: boolean;
     }
   | { id: 'experience' }
+  | { id: 'expertise' }
   | { id: 'about' }
   | { id: 'plan' };
 
-const STEPS: Step[] = [
+const MENTEE_STEPS: Step[] = [
   { id: 'intro' },
   { id: 'name' },
   { id: 'birthdate' },
@@ -104,15 +114,41 @@ const STEPS: Step[] = [
   { id: 'plan' },
 ];
 
+// Mentors: the areas they mentor in are saved as career areas.
+const MENTOR_STEPS: Step[] = [
+  { id: 'intro' },
+  { id: 'name' },
+  { id: 'birthdate' },
+  {
+    id: 'interests',
+    title: (first) => `Welcome${first ? `, ${first}` : ''}! Which areas can you mentor in?`,
+    help: 'Select as many as you’d like. We use these to match you with mentees.',
+    options: INTEREST_OPTIONS,
+    allowCustom: true,
+    compact: true,
+  },
+  { id: 'expertise' },
+  { id: 'experience' },
+  { id: 'about' },
+  { id: 'plan' },
+];
+
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-const QUESTION_COUNT = STEPS.length - 1; // the intro isn't numbered
 
 function isTyping(target: EventTarget | null) {
   const el = target as HTMLElement | null;
   return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
 }
 
-export default function OnboardingForm({ initialName = '' }: { initialName?: string }) {
+export default function OnboardingForm({
+  initialName = '',
+  role = 'mentee',
+}: {
+  initialName?: string;
+  role?: Role;
+}) {
+  const STEPS = role === 'mentor' ? MENTOR_STEPS : MENTEE_STEPS;
+  const QUESTION_COUNT = STEPS.length - 1; // the intro isn't numbered
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Answers>({
     fullName: initialName,
@@ -127,10 +163,12 @@ export default function OnboardingForm({ initialName = '' }: { initialName?: str
     opportunityOther: '',
     businessExperience: '',
     aboutMe: '',
+    expertise: '',
     planId: '',
+    billingCycle: '',
   });
   const [customInterest, setCustomInterest] = useState('');
-  const [plans, setPlans] = useState<Plan[]>([]);
+  const [plans, setPlans] = useState<Plan[] | null>(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const focusRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
@@ -138,12 +176,27 @@ export default function OnboardingForm({ initialName = '' }: { initialName?: str
   const step = STEPS[index];
   const first = answers.fullName.trim().split(/\s+/)[0] ?? '';
 
+  // Plans depend on role and age group, so load them for the birth date given.
+  const dob = answers.dateOfBirth;
   useEffect(() => {
-    fetch('/api/subscriptions/plans')
-      .then((r) => (r.ok ? r.json() : []))
-      .then((data: Plan[]) => setPlans(Array.isArray(data) ? data : []))
+    if (step.id !== 'plan') return;
+    setPlans(null);
+    fetch(`/api/subscriptions/plans?dob=${encodeURIComponent(dob)}`)
+      .then((r) => (r.ok ? r.json() : { plans: [] }))
+      .then((data) => setPlans(Array.isArray(data.plans) ? data.plans : []))
       .catch(() => setPlans([]));
+  }, [step.id, dob]);
+
+  const choosePlan = useCallback((plan: Plan) => {
+    setAnswers((a) => ({
+      ...a,
+      planId: plan._id,
+      billingCycle: plan.billing.includes(a.billingCycle as Cycle)
+        ? a.billingCycle
+        : plan.billing[0] ?? '',
+    }));
   }, []);
+  const chosenPlan = plans?.find((p) => p._id === answers.planId);
 
   // Focus the text box of each text step as it appears.
   useEffect(() => {
@@ -188,21 +241,28 @@ export default function OnboardingForm({ initialName = '' }: { initialName?: str
           : 'Pick at least one, or describe your own.';
       case 'experience':
         return answers.businessExperience ? '' : 'Choose one.';
+      case 'expertise':
+        return answers.expertise.trim() ? '' : 'Tell us what you can help with.';
       case 'plan':
-        return answers.planId ? '' : 'Choose a plan.';
+        if (!answers.planId || !chosenPlan) return 'Choose a plan.';
+        return chosenPlan.billing.length && !answers.billingCycle ? 'Choose annual or monthly.' : '';
       default:
         return '';
     }
-  }, [answers, step]);
+  }, [answers, step, chosenPlan]);
 
   const submit = useCallback(async () => {
     setSaving(true);
     setError('');
     try {
-      const res = await fetch('/api/mentee/onboarding', {
+      const res = await fetch('/api/onboarding', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...answers, fullName: answers.fullName.trim() }),
+        body: JSON.stringify({
+          ...answers,
+          fullName: answers.fullName.trim(),
+          billingCycle: answers.billingCycle || undefined,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -218,20 +278,20 @@ export default function OnboardingForm({ initialName = '' }: { initialName?: str
         const c = await fetch('/api/subscriptions/checkout', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ tierId: data.planId }),
+          body: JSON.stringify({ tierId: data.planId, cycle: data.cycle }),
         });
         const cd = await c.json().catch(() => ({}));
         // Checkout returns Stripe's payment page ({ url }). If that fails, the
-        // Subscription page lets them try again.
-        window.location.href = (c.ok && cd.url) || '/dashboard/mentee/subscription';
+        // Membership page lets them try again.
+        window.location.href = (c.ok && cd.url) || `/dashboard/${role}/subscription`;
         return;
       }
-      window.location.href = '/dashboard/mentee';
+      window.location.href = `/dashboard/${role}`;
     } catch {
       setError('Something went wrong. Please try again.');
       setSaving(false);
     }
-  }, [answers]);
+  }, [answers, role]);
 
   const next = useCallback(() => {
     const problem = validate();
@@ -244,7 +304,7 @@ export default function OnboardingForm({ initialName = '' }: { initialName?: str
     } else {
       setIndex((i) => i + 1);
     }
-  }, [index, submit, validate]);
+  }, [index, submit, validate, STEPS.length]);
 
   const back = () => setIndex((i) => Math.max(0, i - 1));
 
@@ -268,13 +328,13 @@ export default function OnboardingForm({ initialName = '' }: { initialName?: str
         toggle(step.id, step.options[i].value);
       } else if (step.id === 'experience' && i < BUSINESS_EXPERIENCE_OPTIONS.length) {
         setAnswers((a) => ({ ...a, businessExperience: BUSINESS_EXPERIENCE_OPTIONS[i] }));
-      } else if (step.id === 'plan' && i < plans.length) {
-        setAnswers((a) => ({ ...a, planId: plans[i]._id }));
+      } else if (step.id === 'plan' && plans && i < plans.length) {
+        choosePlan(plans[i]);
       }
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [next, plans, saving, step, toggle]);
+  }, [next, plans, saving, step, toggle, choosePlan]);
 
   const customInterests = useMemo(
     () => answers.interests.filter((v) => !INTEREST_OPTIONS.some((o) => o.value === v)),
@@ -304,8 +364,9 @@ export default function OnboardingForm({ initialName = '' }: { initialName?: str
               <p className={styles.introKicker}>Mothers to Daughters</p>
               <h1 className={styles.introTitle}>Let&apos;s get to know you a little more!</h1>
               <p className={styles.help}>
-                A few quick questions help us pair you with the right mentor. It takes about
-                three minutes.
+                {role === 'mentor'
+                  ? 'A few quick questions help us match you with the right mentees. It takes about three minutes.'
+                  : 'A few quick questions help us pair you with the right mentor. It takes about three minutes.'}
               </p>
             </div>
           ) : (
@@ -339,8 +400,8 @@ export default function OnboardingForm({ initialName = '' }: { initialName?: str
                 Thanks{first ? `, ${first}` : ''}! What is your date of birth?
               </label>
               <p className={styles.help}>
-                Our program is for members {MIN_MEMBER_AGE} and older. We only keep your birth
-                year.
+                Required. Members must be {MIN_MEMBER_AGE} or older, and membership prices depend
+                on your age group. We only keep your birth year.
               </p>
               <input
                 id="ob-dob"
@@ -350,6 +411,8 @@ export default function OnboardingForm({ initialName = '' }: { initialName?: str
                 value={answers.dateOfBirth}
                 onChange={(e) => set('dateOfBirth', e.target.value)}
                 max={new Date().toISOString().slice(0, 10)}
+                required
+                aria-required="true"
                 autoComplete="bday"
               />
             </>
@@ -471,10 +534,35 @@ export default function OnboardingForm({ initialName = '' }: { initialName?: str
             </fieldset>
           )}
 
+          {step.id === 'expertise' && (
+            <>
+              <label htmlFor="ob-expertise" className={styles.question}>
+                What can you help mentees with?
+              </label>
+              <p className={styles.help}>
+                A sentence or two, e.g. pricing a first product, moving into leadership, raising
+                funds.
+              </p>
+              <textarea
+                id="ob-expertise"
+                ref={focusRef}
+                className={styles.textArea}
+                value={answers.expertise}
+                onChange={(e) => set('expertise', e.target.value)}
+                placeholder="Type your answer here…"
+                rows={3}
+                maxLength={1000}
+              />
+              <p className={styles.hintSmall}>Press Ctrl + Enter (⌘ + Enter on Mac) to continue.</p>
+            </>
+          )}
+
           {step.id === 'about' && (
             <>
               <label htmlFor="ob-about" className={styles.question}>
-                Is there anything else you&apos;d like us to know about you?
+                {role === 'mentor'
+                  ? 'Write a short bio for your mentees.'
+                  : 'Is there anything else you’d like us to know about you?'}
               </label>
               <p className={styles.help}>Optional. Share as much or as little as you like.</p>
               <textarea
@@ -493,10 +581,26 @@ export default function OnboardingForm({ initialName = '' }: { initialName?: str
 
           {step.id === 'plan' && (
             <fieldset className={styles.fieldset}>
-              <legend className={styles.question}>Last step: choose your plan</legend>
-              {plans.length === 0 && <p className={styles.help}>Loading plans…</p>}
+              <legend className={styles.question}>Last step: choose your membership</legend>
+              <p className={styles.help}>
+                {(() => {
+                  const age = checkAge(answers.dateOfBirth);
+                  return age.ok
+                    ? role === 'mentor'
+                      ? 'These are the mentor memberships. Annual is the best value; monthly is the flexible option.'
+                      : `These are the plans for mentees your age (${age.age}). Annual is the best value; monthly is the flexible option.`
+                    : 'Plans depend on your age group.';
+                })()}
+              </p>
+              {plans === null && <p className={styles.help}>Loading plans…</p>}
+              {plans?.length === 0 && (
+                <p className={styles.help}>
+                  No plan matches your age group yet. Please contact the M2D team at
+                  connect@motherstodaughters.org and we&apos;ll help you join.
+                </p>
+              )}
               <div className={styles.plans}>
-                {plans.map((p, i) => {
+                {plans?.map((p, i) => {
                   const on = answers.planId === p._id;
                   return (
                     <button
@@ -504,20 +608,56 @@ export default function OnboardingForm({ initialName = '' }: { initialName?: str
                       key={p._id}
                       className={`${styles.planCard} ${on ? styles.optionOn : ''}`}
                       aria-pressed={on}
-                      onClick={() => set('planId', p._id)}
+                      onClick={() => choosePlan(p)}
                     >
                       <span className={styles.key} aria-hidden="true">
                         {LETTERS[i]}
                       </span>
+                      {p.ageLabel && <span className={styles.planAge}>{p.ageLabel}</span>}
                       <span className={styles.planName}>{p.name}</span>
                       <span className={styles.planPrice}>
-                        ${(p.pricePerMonth / 100).toFixed(2)}/mo
+                        {p.pricePerYear > 0
+                          ? `${formatPrice(p.pricePerYear)}/year`
+                          : p.pricePerMonth > 0
+                            ? `${formatPrice(p.pricePerMonth)}/month`
+                            : 'Free'}
+                        {p.pricePerYear > 0 && p.pricePerMonth > 0 && (
+                          <span className={styles.planAlt}>
+                            {' '}
+                            or {formatPrice(p.pricePerMonth)}/month
+                          </span>
+                        )}
+                        {p.pricePerYear > 0 && !(p.pricePerMonth > 0) && (
+                          <span className={styles.planAlt}> · annual only</span>
+                        )}
                       </span>
                       {p.description && <span className={styles.planDesc}>{p.description}</span>}
                     </button>
                   );
                 })}
               </div>
+
+              {chosenPlan && chosenPlan.billing.length > 1 && (
+                <div className={styles.cycleRow} role="radiogroup" aria-label="How would you like to pay?">
+                  {chosenPlan.billing.map((cycle) => {
+                    const on = answers.billingCycle === cycle;
+                    return (
+                      <button
+                        type="button"
+                        key={cycle}
+                        role="radio"
+                        aria-checked={on}
+                        className={`${styles.cycle} ${on ? styles.optionOn : ''}`}
+                        onClick={() => set('billingCycle', cycle)}
+                      >
+                        {cycle === 'yearly'
+                          ? `Annual: ${formatPrice(chosenPlan.pricePerYear)}/year (best value)`
+                          : `Monthly: ${formatPrice(chosenPlan.pricePerMonth)}/month`}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </fieldset>
           )}
 

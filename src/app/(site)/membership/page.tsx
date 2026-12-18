@@ -1,12 +1,13 @@
 import { getPublicPlans, type Plan } from '@/lib/supabase/plans';
 import TierCard from '@/components/membership/TierCard';
 import { priceRank, tierTheme } from '@/components/membership/TierArt';
+import { ageRangeLabel } from '@/lib/plan-eligibility';
 import styles from './page.module.css';
 
 export const metadata = {
-  title: 'Membership | Mothers to Daughters Foundation',
+  title: 'Membership',
   description:
-    'Choose a membership plan and join the Mothers to Daughters mentorship community.',
+    'M2D is a reviewed intergenerational membership community. See membership rates for mentees ages 18 to 29, mentees ages 30 to 39, mentors and Legacy Patron Mentors.',
 };
 
 // Revalidate every hour so new tiers appear without a full redeploy
@@ -17,7 +18,7 @@ export default async function MembershipPage() {
   try {
     activeTiers = await getPublicPlans();
   } catch (error) {
-    // DB not available (e.g. static export build) — render empty state gracefully
+    // DB not available (e.g. static export build), render empty state gracefully
     console.warn('[membership] could not load plans', error);
   }
 
@@ -26,9 +27,10 @@ export default async function MembershipPage() {
       <section className={styles.hero}>
         <h1 className={styles.heroTitle}>Membership Plans</h1>
         <p className={styles.heroSubtitle}>
-          Join our mentorship community. Every plan gives you access to
-          dedicated mentors who are passionate about uplifting the next
-          generation.
+          M2D is a reviewed intergenerational membership community. Annual
+          membership offers the strongest value; monthly membership offers
+          flexibility. Both include the member dashboard, programming,
+          community and eligibility for curated opportunities.
         </p>
       </section>
 
@@ -42,18 +44,17 @@ export default async function MembershipPage() {
         </section>
       ) : (
         <section className={styles.tiersGrid}>
-          {activeTiers.map((tier) => (
+          {sortPlans(activeTiers).map((tier) => (
             <TierCard
               key={tier.id}
               id={tier.id}
               name={tier.name}
               description={tier.description ?? ''}
-              pricePerMonth={tier.monthly_price}
+              pricePerMonth={Number(tier.monthly_price) || 0}
+              pricePerYear={Number(tier.yearly_price) || 0}
+              audienceLabel={audienceLabel(tier)}
               theme={tierTheme(
-                priceRank(
-                  tier.monthly_price,
-                  activeTiers.map((t) => t.monthly_price),
-                ),
+                priceRank(yearCost(tier), activeTiers.map(yearCost)),
               )}
               features={planFeatures(tier)}
             />
@@ -76,28 +77,70 @@ export default async function MembershipPage() {
   );
 }
 
+const yearCost = (p: Plan) => Number(p.yearly_price) || (Number(p.monthly_price) || 0) * 12;
+
+// Mentee plans by age, then mentor plans, cheapest first.
+function sortPlans(plans: Plan[]): Plan[] {
+  const group = (p: Plan) => (p.audience === 'mentee' ? 0 : p.audience === 'mentor' ? 2 : 1);
+  return [...plans].sort(
+    (a, b) => group(a) - group(b) || (a.min_age ?? 0) - (b.min_age ?? 0) || yearCost(a) - yearCost(b)
+  );
+}
+
+function audienceLabel(plan: Plan): string | null {
+  const who = plan.audience === 'mentor' ? 'Mentor' : plan.audience === 'mentee' ? 'Mentee' : null;
+  const ages = ageRangeLabel(plan);
+  return [who, ages].filter(Boolean).join(' · ') || null;
+}
+
 function planFeatures(plan: Plan): string[] {
-  const features = [
-    plan.mentor_limit === 1 ? '1 dedicated mentor' : `Up to ${plan.mentor_limit} mentors`,
-    plan.session_limit == null ? 'Unlimited sessions' : `${plan.session_limit} sessions per month`,
-  ];
+  const features: string[] = [];
+  if (plan.audience !== 'mentor') {
+    features.push('Eligible for a structured mentorship cohort');
+  }
+  features.push('Member dashboard, programming and community');
   if (plan.resource_access) features.push('Resource library access');
   if (plan.priority_support) features.push('Priority support');
   return features;
 }
 
+// Approved team answers from the November 2026 membership playbook.
 const faqs = [
   {
-    q: 'How does the mentorship work?',
-    a: "Once you sign up, our team will match you with a mentor based on your goals and background. You'll meet regularly at a cadence that works for both of you.",
+    q: 'How do I join?',
+    a: 'Membership is reviewed. Once you are approved, the M2D team sends you a join code to create your account. Payment does not replace the application or approval process.',
   },
   {
-    q: 'Can I cancel my membership?',
-    a: 'Yes. You can cancel anytime from your dashboard. Your access continues until the end of the current billing period.',
+    q: 'Why does the fee vary by age and role?',
+    a: 'M2D uses stage-based tiers to reduce barriers for younger women while offering programming aligned with different career and leadership stages. Everyone joins one intergenerational community.',
+  },
+  {
+    q: 'Why do mentors pay?',
+    a: 'Mentors join as members of a leadership community. They gain peer relationships, selected advisory opportunities, member programming and visibility while helping sustain the next generation.',
+  },
+  {
+    q: 'Does membership guarantee a mentor?',
+    a: 'Membership includes eligibility for a structured cohort. Matching depends on fit, timing and available capacity.',
+  },
+  {
+    q: 'Can I cancel monthly?',
+    a: 'Yes. Monthly membership renews until cancelled, and you can cancel from your dashboard. Access remains active only for the paid period and while the account is in good standing.',
+  },
+  {
+    q: 'What is a Legacy Patron Mentor?',
+    a: 'A Patron receives Mentor membership, the Patron Legacy Walk experience, a front-row seat and sponsors one approved woman ages 18 to 29 for a year.',
+  },
+  {
+    q: 'Does membership guarantee the Legacy Walk?',
+    a: 'No. The Legacy Walk is members-only, but runway participation also requires a reservation, available capacity, completed forms and financial clearance.',
+  },
+  {
+    q: 'What is separate admission?',
+    a: 'Travel, accommodation, guest tickets, premium events and third-party programmes are separate unless M2D expressly states otherwise.',
   },
   {
     q: 'What payment methods do you accept?',
-    a: 'Memberships are paid monthly by card through Stripe, our secure payment processor. Donations are still made through Zeffy.',
+    a: 'Memberships are paid by card, annually or monthly, through Stripe, our secure payment processor. Donations are made through Zeffy.',
   },
   {
     q: 'I have more questions.',

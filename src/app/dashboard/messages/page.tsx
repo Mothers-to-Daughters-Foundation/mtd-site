@@ -8,7 +8,7 @@ import MessagesClient from "./messagesclient";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Messages | MTD",
+  title: "Messages | M2D",
 };
 
 export default async function MessagesPage() {

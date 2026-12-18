@@ -92,8 +92,15 @@ export default function AdminMatchesPage() {
 
         if (userRes.ok) {
           const d = await userRes.json();
-          const users: Array<{ id: string; full_name: string | null; role: string }> =
-            d.users ?? [];
+          const users: Array<{
+            id: string;
+            full_name: string | null;
+            role: string;
+            available_for_matching?: boolean;
+          }> = d.users ?? [];
+          // Legacy members (switched off) can't be picked for new matches.
+          const matchable = (u: { role: string; available_for_matching?: boolean }) =>
+            u.role === "mentor" && u.available_for_matching !== false;
 
           const map: Record<string, User> = {};
           users.forEach((u) => {
@@ -103,7 +110,7 @@ export default function AdminMatchesPage() {
 
           setMentors(
             users
-              .filter((u) => u.role === "mentor")
+              .filter(matchable)
               .map((u) => ({ id: u.id, name: u.full_name ?? "Unnamed Mentor", email: "" }))
           );
           setMentees(
@@ -113,7 +120,7 @@ export default function AdminMatchesPage() {
           );
           setMentorOptions(
             users
-              .filter((u) => u.role === "mentor")
+              .filter(matchable)
               .map((u) => ({ id: u.id, full_name: u.full_name ?? "Unnamed Mentor" }))
           );
         }

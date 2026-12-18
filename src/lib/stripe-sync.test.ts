@@ -67,6 +67,7 @@ describe('syncStripeSubscription', () => {
     expect(activateSubscription).toHaveBeenCalledWith({
       userId: 'user-1',
       planId: 'plan-1',
+      billingCycle: 'monthly',
       expiresAt: '2026-01-01T00:00:00.000Z',
       autoRenew: true,
       stripeSubscriptionId: 'sub_new',

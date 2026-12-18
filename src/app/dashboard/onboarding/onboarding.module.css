@@ -299,7 +299,7 @@
 
 .nav {
   position: fixed;
-  right: var(--spacing-4);
+  right: calc(var(--spacing-4) + 72px); /* clear the feedback button */
   bottom: var(--spacing-4);
   display: flex;
   border-radius: var(--radius-md);
@@ -342,4 +342,47 @@
   .stage {
     align-items: flex-start;
   }
+}
+
+.planAge {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--brand-700);
+}
+
+.planAlt {
+  font-weight: 400;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.cycleRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+  margin-top: var(--spacing-4);
+}
+
+.cycle {
+  padding: 10px 16px;
+  border: 1.5px solid var(--brand-600);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cycle[aria-checked='true'] {
+  border-color: var(--brand-700);
+  background: var(--brand-700);
+  color: #fff;
+}
+
+.cycle:focus-visible {
+  outline: 3px solid var(--brand-400, var(--brand-600));
+  outline-offset: 2px;
 }

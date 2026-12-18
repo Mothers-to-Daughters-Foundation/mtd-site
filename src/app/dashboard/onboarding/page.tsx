@@ -19,9 +19,10 @@ export default async function OnboardingPage() {
     .eq('id', user.id)
     .single();
 
-  if (!profile || profile.role !== 'mentee' || profile.onboarding_completed) {
+  const role = profile?.role;
+  if (!profile || (role !== 'mentee' && role !== 'mentor') || profile.onboarding_completed) {
     redirect('/dashboard');
   }
 
-  return <OnboardingForm initialName={profile.full_name ?? ''} />;
+  return <OnboardingForm initialName={profile.full_name ?? ''} role={role} />;
 }

@@ -96,6 +96,8 @@ export async function autoMatchMentee(
         .from('user_profiles')
         .select(`id, max_mentees, ${MATCH_PROFILE_COLUMNS}`)
         .eq('role', 'mentor')
+        // Legacy members (switched off) stay in the system but get no new matches.
+        .eq('available_for_matching', true)
         .returns<(MatchProfileRow & { id: string; max_mentees: number | null })[]>(),
       getActiveMenteeCounts(admin),
     ]);

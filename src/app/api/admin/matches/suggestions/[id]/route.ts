@@ -54,11 +54,17 @@ export async function POST(
     const mentorId = parsed.data.mentorId;
     const { data: mentor } = await admin
       .from('user_profiles')
-      .select('role')
+      .select('role, available_for_matching')
       .eq('id', mentorId)
       .maybeSingle();
     if (mentor?.role !== 'mentor') {
       return NextResponse.json({ error: 'Selected user is not a mentor' }, { status: 400 });
+    }
+    if (mentor.available_for_matching === false) {
+      return NextResponse.json(
+        { error: 'This mentor is a legacy member and is switched off for matching. Switch her on in Users first.' },
+        { status: 400 }
+      );
     }
 
     const { data: existing } = await admin

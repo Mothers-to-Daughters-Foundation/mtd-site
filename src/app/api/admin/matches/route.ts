@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import {
   getAllMentorships,
   createMentorship,
@@ -46,6 +47,21 @@ export async function GET() {
   }
 }
 
+/** Legacy members (mentors switched off) can't take new mentees. */
+async function legacyMentorError(mentorId: string) {
+  const { data } = await createAdminClient()
+    .from("user_profiles")
+    .select("available_for_matching")
+    .eq("id", mentorId)
+    .maybeSingle();
+  return data?.available_for_matching === false
+    ? NextResponse.json(
+        { error: "This mentor is a legacy member and is switched off for matching. Switch her on in Users first." },
+        { status: 400 }
+      )
+    : null;
+}
+
 export async function POST(req: NextRequest) {
   const auth = await requireAdmin();
 
@@ -62,6 +78,9 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
+
+    const blocked = await legacyMentorError(parsed.data.mentor_id);
+    if (blocked) return blocked;
 
     const match = await createMentorship({
       mentor_id: parsed.data.mentor_id,
@@ -118,6 +137,8 @@ export async function PATCH(req: NextRequest) {
 
     const reassign = reassignSchema.safeParse(body);
     if (reassign.success) {
+      const blocked = await legacyMentorError(reassign.data.mentor_id);
+      if (blocked) return blocked;
       const supabase = auth.supabase;
       const { data, error } = await supabase
         .from('mentorships')

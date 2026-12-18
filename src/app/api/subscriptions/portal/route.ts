@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
 
   const { data: profile } = await createAdminClient()
     .from("user_profiles")
-    .select("stripe_customer_id")
+    .select("role, stripe_customer_id")
     .eq("id", user.id)
     .single();
   if (!profile?.stripe_customer_id) {
@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
   try {
     const session = await stripe.billingPortal.sessions.create({
       customer: profile.stripe_customer_id,
-      return_url: `${req.nextUrl.origin}/dashboard/mentee/subscription`,
+      return_url: `${req.nextUrl.origin}/dashboard/${profile.role === "mentor" ? "mentor" : "mentee"}/subscription`,
     });
     return NextResponse.json({ url: session.url });
   } catch (error) {

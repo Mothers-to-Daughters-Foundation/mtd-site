@@ -12,12 +12,10 @@ const registerSchema = z.object({
 });
 
 const BAD_CODE =
-  "That join code isn't valid. It may have expired or been used up. Ask the MTD team for a new one.";
+  "That join code isn't valid. It may have expired or been used up. Ask the M2D team for a new one.";
 
 // Sign-up is invite-only: every new account needs a join code an admin made
-// (Dashboard > Join Codes). Public sign-up is for mentees only. Mentor accounts are created by an admin
-// (POST /api/admin/users).
-const role = 'mentee';
+// (Dashboard > Join Codes). The code decides the role: mentee or mentor.
 
 export async function POST(req: NextRequest) {
   // Rate limit: 10 registrations per IP per hour
@@ -46,9 +44,15 @@ export async function POST(req: NextRequest) {
 
     // Claim a place on the code first. This is atomic, so two people can't
     // both take the last use of a code.
-    const { data: joinCodeId, error: codeError } = await supabase.rpc('redeem_join_code', {
+    const { data: redeemed, error: codeError } = await supabase.rpc('redeem_join_code', {
       p_code: joinCode,
     });
+    const claim = (Array.isArray(redeemed) ? redeemed[0] : redeemed) as
+      | { code_id: string; code_role: string }
+      | null
+      | undefined;
+    const joinCodeId = claim?.code_id;
+    const role = claim?.code_role === 'mentor' ? 'mentor' : 'mentee';
     if (codeError) {
       console.error('[register] join code error', codeError);
       return NextResponse.json({ error: 'Could not check the join code. Try again.' }, { status: 500 });
@@ -84,6 +88,7 @@ export async function POST(req: NextRequest) {
       id: user.id,
       role,
       join_code_id: joinCodeId,
+      onboarding_completed: false,
     });
 
     if (profileError) {

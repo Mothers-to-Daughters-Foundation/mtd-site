@@ -1,8 +1,8 @@
-# Mentee Profile Setup (Onboarding) — Design
+# Mentee Profile Setup (Onboarding), Design
 
 **Date:** 2026-10-04
 **Status:** Approved (pending spec review)
-**Roadmap item:** Launch — "A new mentee account goes to a profile setup page before the rest of the app: interests, career goals, subscription tier."
+**Roadmap item:** Launch, "A new mentee account goes to a profile setup page before the rest of the app: interests, career goals, subscription tier."
 
 ## Goal
 
@@ -19,7 +19,7 @@ future matching feature.
   Mentors/admins are never gated by it.
 - Existing mentees (flag defaults false) also pass through onboarding once.
 - Stripe: Free activates now; paid tiers use the existing
-  `/api/subscriptions/checkout` route — which works once price IDs/keys are
+  `/api/subscriptions/checkout` route, which works once price IDs/keys are
   configured, and until then the user still finishes onboarding and lands on the
   subscription page with a "payment setup pending" note. Onboarding completion
   NEVER depends on payment succeeding (a mentee can't get stuck).
@@ -31,8 +31,8 @@ future matching feature.
 ## Data model (migration, applied via Management API)
 
 Add to `public.user_profiles`:
-- `interests text[]` — selected category labels + custom strings.
-- `career_goals text[]` — free-text goals.
+- `interests text[]`, selected category labels + custom strings.
+- `career_goals text[]`, free-text goals.
 - `onboarding_completed boolean not null default false`.
 
 No RLS change: the existing "users update/select own profile" policies cover
@@ -56,8 +56,8 @@ and `redirect('/dashboard/onboarding')` when `needsOnboarding(...)`. This covers
 every `/dashboard/mentee/*` page. Fail-safe: only redirect on a definitive
 `onboarding_completed === false`; on a read error, render children (don't trap).
 
-The onboarding page lives at `/dashboard/onboarding` — **outside** the mentee
-layout — so the gate never redirects onto itself (no loop). `/dashboard/messages`
+The onboarding page lives at `/dashboard/onboarding`, **outside** the mentee
+layout, so the gate never redirects onto itself (no loop). `/dashboard/messages`
 is shared (mentors too) and is already covered for un-onboarded mentees by the
 paid-access gate (no subscription → locked), so it does not need a separate
 onboarding check.
@@ -66,11 +66,11 @@ onboarding check.
 The page (server) redirects to `/dashboard` if the user is not a mentee or is
 already onboarded; otherwise it renders the client form.
 One page, three sections:
-- **Interests** — chips from `INTEREST_CATEGORIES` (toggle) + an "add your own"
+- **Interests**: chips from `INTEREST_CATEGORIES` (toggle) + an "add your own"
   text input that appends custom chips. At least 1 required.
-- **Career goals** — free-text list input (type + Enter adds a chip; removable).
+- **Career goals**: free-text list input (type + Enter adds a chip; removable).
   At least 1 required.
-- **Plan** — the plan cards from `GET /api/subscriptions/plans` (Free / Growth /
+- **Plan**: the plan cards from `GET /api/subscriptions/plans` (Free / Growth /
   Premium), single-select.
 Submit button posts to the API; shows inline validation + a saving state.
 
@@ -92,7 +92,7 @@ page; never 500 the user into a dead end.
 ### 5. Interaction with paid-access gating (already shipped)
 Finishing onboarding ≠ paid access. Free / payment-pending mentees are onboarded
 but still see the locked panels on chat/resources/sessions until they're on an
-active paid plan. Consistent by design — no change needed to the gating code.
+active paid plan. Consistent by design, no change needed to the gating code.
 
 ## Predefined interest categories
 

@@ -31,13 +31,14 @@ const mentorNav = [
   { href: '/dashboard/mentor/availability', label: 'Availability' },
   { href: '/dashboard/mentor/resources', label: 'Resources' },
   { href: "/dashboard/messages", label: "Messages" },
+  { href: '/dashboard/mentor/subscription', label: 'Membership' },
   { href: '/dashboard/mentor/profile', label: 'Profile' },
   { href: '/dashboard/notifications', label: 'Notifications' },
 ];
 
 const menteeNav = [
   { href: '/dashboard/mentee', label: 'Overview', exact: true },
-  { href: '/dashboard/mentee/subscription', label: 'Subscription' },
+  { href: '/dashboard/mentee/subscription', label: 'Membership' },
   { href: '/dashboard/mentee/sessions', label: 'Sessions' },
   { href: '/dashboard/mentee/availability', label: 'Availability' },
   { href: '/dashboard/mentee/resources', label: 'Resources' },

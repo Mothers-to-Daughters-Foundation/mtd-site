@@ -1,4 +1,4 @@
--- MTD Site — Test User Seed Script
+-- M2D Site - Test User Seed Script
 -- ===================================
 -- Run this in the Supabase SQL editor (https://app.supabase.com → your project → SQL editor).
 --
@@ -11,12 +11,12 @@
 --   Admin   | admin@mtd.org              | Admin1234!
 --
 -- ⚠️  IMPORTANT: Change these passwords immediately after your first login in production.
--- ⚠️  This script is safe to run multiple times — it uses ON CONFLICT DO NOTHING.
+-- ⚠️  This script is safe to run multiple times, it uses ON CONFLICT DO NOTHING.
 
 -- 1. Create auth users
 -- Supabase stores auth users in the auth.users table.
 -- We insert them with a bcrypt-hashed password and mark email as confirmed.
--- The password hash below corresponds to 'Test1234!' — generate a new one for production.
+-- The password hash below corresponds to 'Test1234!', generate a new one for production.
 
 DO $$
 DECLARE
@@ -88,7 +88,7 @@ BEGIN
     crypt('Admin1234!', gen_salt('bf')),
     now(), now(), now(),
     '{"provider":"email","providers":["email"]}'::jsonb,
-    '{"full_name":"MTD Admin"}'::jsonb,
+    '{"full_name":"M2D Admin"}'::jsonb,
     false, '', ''
   WHERE NOT EXISTS (
     SELECT 1 FROM auth.users WHERE email = 'admin@mtd.org'
@@ -108,7 +108,7 @@ BEGIN
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.user_profiles (id, full_name, role)
-  SELECT id, 'MTD Admin', 'admin'
+  SELECT id, 'M2D Admin', 'admin'
   FROM auth.users WHERE email = 'admin@mtd.org'
   ON CONFLICT (id) DO NOTHING;
 

@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { generateJoinCode } from "@/lib/join-codes";
 
 const createSchema = z.object({
+  role: z.enum(["mentee", "mentor"]).default("mentee"),
   label: z.string().trim().max(120).optional(),
   maxUses: z.number().int().positive().max(100000).nullable().optional(),
   expiresInDays: z.number().int().positive().max(3650).nullable().optional(),
@@ -36,7 +37,7 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
   }
-  const { label, maxUses, expiresInDays } = parsed.data;
+  const { role, label, maxUses, expiresInDays } = parsed.data;
   const expiresAt = expiresInDays
     ? new Date(Date.now() + expiresInDays * 24 * 60 * 60 * 1000).toISOString()
     : null;
@@ -48,6 +49,7 @@ export async function POST(req: NextRequest) {
       .from("join_codes")
       .insert({
         code: generateJoinCode(),
+        role,
         label: label || null,
         max_uses: maxUses ?? null,
         expires_at: expiresAt,

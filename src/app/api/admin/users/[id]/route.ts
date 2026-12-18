@@ -14,6 +14,7 @@ const schema = z.union([
   z.object({ role: z.enum(["admin", "mentor", "mentee"]) }),
   z.object({ active: z.boolean() }),
   z.object({ planId: z.string().uuid() }),
+  z.object({ availableForMatching: z.boolean() }),
 ]);
 
 const deleteSchema = z.object({ confirmEmail: z.string().trim().min(1) });
@@ -32,6 +33,37 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
 
   const admin = createAdminClient();
   const body = parsed.data;
+
+  // Mentors only: switched off = legacy member (kept, but not matched).
+  if ("availableForMatching" in body) {
+    const { data: target } = await admin
+      .from("user_profiles")
+      .select("role")
+      .eq("id", params.id)
+      .maybeSingle();
+    if (target?.role !== "mentor") {
+      return NextResponse.json({ error: "Only mentors can be switched on or off for matching." }, { status: 400 });
+    }
+    const { error } = await admin
+      .from("user_profiles")
+      .update({ available_for_matching: body.availableForMatching })
+      .eq("id", params.id);
+    if (error) {
+      console.error("[admin/users PATCH matching]", error);
+      return NextResponse.json({ error: "Could not update matching." }, { status: 500 });
+    }
+    await createAuditLog({
+      userId: auth.user.id,
+      action: body.availableForMatching ? "mentor_matching_on" : "mentor_matching_off",
+      tableName: "user_profiles",
+      recordId: params.id,
+      description: body.availableForMatching
+        ? "Mentor set active for matching"
+        : "Mentor set as legacy member (off for matching)",
+      newValues: { available_for_matching: body.availableForMatching },
+    });
+    return NextResponse.json({ availableForMatching: body.availableForMatching });
+  }
 
   // Put a member on a plan by hand, e.g. a sponsored or comped membership.
   // Takes effect on their next page load.

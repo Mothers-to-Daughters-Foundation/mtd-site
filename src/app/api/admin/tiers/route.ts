@@ -13,6 +13,10 @@ const createPlanSchema = z.object({
   pricePerMonth: z.number().min(0),
   maxMentees: z.number().int().min(1).default(1),
   isActive: z.boolean().default(true),
+  pricePerYear: z.number().int().min(0).optional(),
+  audience: z.enum(["mentee", "mentor"]).nullable().optional(),
+  minAge: z.number().int().min(0).max(120).nullable().optional(),
+  maxAge: z.number().int().min(0).max(120).nullable().optional(),
 });
 
 export async function GET() {
@@ -67,7 +71,14 @@ export async function POST(req: NextRequest) {
     monthly_price: input.pricePerMonth,
     mentor_limit: input.maxMentees,
     is_active: input.isActive,
+    yearly_price: input.pricePerYear || null,
+    audience: input.audience ?? null,
+    min_age: input.minAge ?? null,
+    max_age: input.maxAge ?? null,
   };
+  if (row.min_age != null && row.max_age != null && (row.min_age as number) > (row.max_age as number)) {
+    return NextResponse.json({ error: "Youngest age must be below oldest age." }, { status: 400 });
+  }
 
   const { data, error } = await supabase
     .from("plans")

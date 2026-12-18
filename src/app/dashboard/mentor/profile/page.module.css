@@ -127,3 +127,30 @@
   color: #065f46;
   font-size: 0.875rem;
 }
+
+.matchingCard {
+  display: grid;
+  gap: var(--spacing-2);
+  padding: var(--spacing-4);
+  margin-bottom: var(--spacing-6);
+  background: var(--surface-1);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+}
+
+.matchingTitle {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.matchingHelp {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.matchingHelp:empty {
+  display: none;
+}

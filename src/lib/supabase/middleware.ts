@@ -9,7 +9,7 @@ export async function updateSession(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-  // Supabase not configured (e.g. a no-env / static export build) — skip the
+  // Supabase not configured (e.g. a no-env / static export build), skip the
   // session refresh and pass the request through unchanged.
   if (!url || !key) {
     return response;

@@ -10,7 +10,7 @@
 
 ## Global Constraints
 
-- Next.js App Router, TypeScript strict — match existing file/CSS-module style.
+- Next.js App Router, TypeScript strict, match existing file/CSS-module style.
 - New columns: `interests text[]`, `career_goals text[]`, `onboarding_completed boolean not null default false` on `public.user_profiles`.
 - Onboarding is mandatory, mentee-role only; mentors/admins never gated. Gate is server-enforced.
 - `needsOnboarding(role, onboardingCompleted)` is true ONLY when `role === 'mentee' && onboardingCompleted === false`.
@@ -88,7 +88,7 @@ Run:
 ```bash
 node scripts/apply-sql.mjs "select column_name, data_type from information_schema.columns where table_schema='public' and table_name='user_profiles' and column_name in ('interests','career_goals','onboarding_completed') order by column_name"
 ```
-Expected: three rows — `career_goals` (ARRAY), `interests` (ARRAY), `onboarding_completed` (boolean).
+Expected: three rows, `career_goals` (ARRAY), `interests` (ARRAY), `onboarding_completed` (boolean).
 
 - [ ] **Step 5: Commit**
 
@@ -146,7 +146,7 @@ describe('tierKind', () => {
 - [ ] **Step 2: Run the test to verify it fails**
 
 Run: `npx vitest run src/lib/onboarding.test.ts`
-Expected: FAIL — cannot resolve `./onboarding`.
+Expected: FAIL, cannot resolve `./onboarding`.
 
 - [ ] **Step 3: Write the helpers and the options**
 
@@ -207,7 +207,7 @@ git commit -m "Add onboarding helpers (needsOnboarding, tierKind) + interest cat
 
 **Interfaces:**
 - Consumes: `tierKind` from `@/lib/onboarding`; `createClient` from `@/lib/supabase/server`; `createAdminClient` from `@/lib/supabase/admin`.
-- Produces: `POST /api/mentee/onboarding` — body `{ interests: string[], careerGoals: string[], planId: string }`. Responses: `401` unauth, `403` non-mentee, `400` bad input/plan, `200 { redirect: '/dashboard/mentee' }` (free) or `200 { next: 'checkout', planId }` (paid).
+- Produces: `POST /api/mentee/onboarding`, body `{ interests: string[], careerGoals: string[], planId: string }`. Responses: `401` unauth, `403` non-mentee, `400` bad input/plan, `200 { redirect: '/dashboard/mentee' }` (free) or `200 { next: 'checkout', planId }` (paid).
 
 - [ ] **Step 1: Write the route**
 
@@ -667,7 +667,7 @@ Expected: no errors.
 
 - [ ] **Step 3: Confirm no redirect loop in code review of the diff**
 
-Verify: the onboarding page is at `src/app/dashboard/onboarding/` (NOT under `src/app/dashboard/mentee/`), so this layout never wraps — and never redirects — the onboarding route. Confirm by listing:
+Verify: the onboarding page is at `src/app/dashboard/onboarding/` (NOT under `src/app/dashboard/mentee/`), so this layout never wraps, and never redirects, the onboarding route. Confirm by listing:
 ```bash
 ls "src/app/dashboard/onboarding/page.tsx" && ls "src/app/dashboard/mentee/layout.tsx"
 ```
@@ -729,6 +729,6 @@ git commit -m "Verify mentee onboarding end to end"
 - Fail-safe gate (redirect only on definitive false) → Task 5 code. ✓
 - Tests → Task 2 (unit) + Task 6 (build + manual). ✓
 
-**Placeholder scan:** none — every step has concrete code or exact commands.
+**Placeholder scan:** none, every step has concrete code or exact commands.
 
 **Type consistency:** `needsOnboarding(role, onboardingCompleted): boolean` and `tierKind(price): 'free'|'paid'` defined in Task 2, used identically in Tasks 3/5; `INTEREST_CATEGORIES` defined in Task 2, consumed in Task 4; the API response shapes (`{ redirect }` / `{ next:'checkout', planId }`) produced in Task 3 are consumed in Task 4's form; `/api/subscriptions/plans` item shape (`_id`, `pricePerMonth`, …) matches the existing route.

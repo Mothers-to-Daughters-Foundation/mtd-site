@@ -6,6 +6,7 @@ const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export interface JoinCode {
   id: string;
   code: string;
+  role: 'mentee' | 'mentor';
   label: string | null;
   max_uses: number | null;
   uses: number;

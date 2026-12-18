@@ -1,4 +1,4 @@
-# Replace Stripe with Zeffy (Stubbed) — Design
+# Replace Stripe with Zeffy (Stubbed), Design
 
 **Date:** 2026-10-05
 **Status:** Approved for planning
@@ -8,7 +8,7 @@
 Remove Stripe entirely. Mentees subscribe through per-tier Zeffy hosted payment
 links. A subscription becomes `active` via a secret-guarded stub webhook
 (ready for a later Zeffy→Zapier automation) and via an admin manual-activation
-control. The paid-access gate is unchanged — it reads the `subscriptions` table
+control. The paid-access gate is unchanged, it reads the `subscriptions` table
 (`getMenteeAccess`), so only *how* a subscription becomes active changes.
 
 ## Architecture
@@ -40,7 +40,7 @@ Returns `{ ok: boolean; error?: string }`.
 `computeExpiry` is pure and unit-tested (monthly → +1 month, yearly → +1 year,
 leap-safe via `Date` month/year arithmetic).
 
-### 2. Stub webhook — `POST /api/webhooks/zeffy`
+### 2. Stub webhook, `POST /api/webhooks/zeffy`
 
 - Guarded by a `ZEFFY_WEBHOOK_SECRET` request header; mismatch → 401.
 - Body: `{ userId?: string; email?: string; planId: string; billingCycle?: 'monthly' | 'yearly' }`.
@@ -50,7 +50,7 @@ leap-safe via `Date` month/year arithmetic).
 - This is the drop-in point for a real Zeffy→Zapier automation; no Zeffy
   SDK/API is used.
 
-### 3. Checkout — `POST /api/subscriptions/checkout`
+### 3. Checkout, `POST /api/subscriptions/checkout`
 
 - Keep auth + plan lookup. Remove ALL Stripe code.
 - Return `{ provider: 'zeffy', zeffyUrl: plan.zeffy_url }`.
@@ -58,10 +58,10 @@ leap-safe via `Date` month/year arithmetic).
 - No DB write here; activation is the webhook's / admin's responsibility. The
   subscription page already handles a `zeffyUrl` response (opens it in a new tab).
 
-### 4. Admin manual activation — `/dashboard/admin/subscriptions`
+### 4. Admin manual activation, `/dashboard/admin/subscriptions`
 
 - **Fix the crash first.** The page currently throws. Diagnose the real root
-  cause (systematic-debugging) before changing behavior — likely the PostgREST
+  cause (systematic-debugging) before changing behavior, likely the PostgREST
   FK-embed alias in `getAllSubscriptions` (`subscriptions_user_fkey` /
   `subscriptions_plan_fkey`) not matching the live constraint names, or a null
   returned to `subscriptions.length`. Confirm constraint names via
@@ -70,7 +70,7 @@ leap-safe via `Date` month/year arithmetic).
   plan + billing cycle → `activateSubscription`) and **Cancel** (mark `cancelled`,
   `is_current = false`).
 
-### 5. Cancel — `POST /api/subscriptions/cancel`
+### 5. Cancel, `POST /api/subscriptions/cancel`
 
 - Remove the Stripe `subscriptions.cancel(...)` call and the Stripe import.
 - DB-only: mark the current subscription `cancelled`, `cancelled_at = now`,
@@ -103,7 +103,7 @@ leap-safe via `Date` month/year arithmetic).
    call `activateSubscription`, which marks the row active and triggers
    auto-matching.
 4. The paid-access gate (`getMenteeAccess`) sees the active, unexpired row and
-   unlocks chat/resources/sessions — unchanged.
+   unlocks chat/resources/sessions, unchanged.
 
 ## Error Handling
 
@@ -125,6 +125,6 @@ leap-safe via `Date` month/year arithmetic).
 
 ## Out of Scope
 
-- A real Zeffy API/SDK integration — Zeffy exposes no robust server API/webhook,
+- A real Zeffy API/SDK integration, Zeffy exposes no robust server API/webhook,
   which is why activation is stubbed.
-- Donation-page changes — `/donate` already embeds the Zeffy iframe.
+- Donation-page changes, `/donate` already embeds the Zeffy iframe.

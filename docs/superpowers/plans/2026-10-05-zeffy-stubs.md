@@ -10,7 +10,7 @@
 
 ## Global Constraints
 
-- The paid-access gate (`getMenteeAccess`, reading `subscriptions`) is NOT changed — only how a subscription becomes active changes.
+- The paid-access gate (`getMenteeAccess`, reading `subscriptions`) is NOT changed, only how a subscription becomes active changes.
 - A subscription becomes active ONLY via `activateSubscription`, called by: the stub webhook `/api/webhooks/zeffy` (guarded by the `x-zeffy-secret` header matching `process.env.ZEFFY_WEBHOOK_SECRET`) and the admin Subscriptions page.
 - `subscriptions.status` enum values are exactly: `'active' | 'trial' | 'expired' | 'paused' | 'cancelled'`. There is no "pending" status; checkout does NOT write to the DB.
 - Migrations are applied live via `node scripts/apply-sql.mjs <file.sql>` (reads `SUPABASE_ACCESS_TOKEN` from `.env.local`). Never print the token.
@@ -20,7 +20,7 @@
 
 ---
 
-### Task 1: Migration — drop Stripe columns
+### Task 1: Migration, drop Stripe columns
 
 **Files:**
 - Create: `supabase/migrations/0011_drop_stripe_columns.sql`
@@ -46,7 +46,7 @@ Expected: a JSON array response (no `HTTP 4xx/5xx`).
 - [ ] **Step 3: Verify the columns are gone**
 
 Run: `node scripts/apply-sql.mjs "select table_name, column_name from information_schema.columns where (table_name='plans' and column_name='stripe_price_id') or (table_name='subscriptions' and column_name='stripe_subscription_id');"`
-Expected: `[]` (empty — neither column exists).
+Expected: `[]` (empty, neither column exists).
 
 - [ ] **Step 4: Commit**
 
@@ -64,7 +64,7 @@ git commit -m "Drop Stripe columns from plans and subscriptions"
 - Test: `src/lib/subscription-expiry.test.ts`
 
 **Interfaces:**
-- Produces: `computeExpiry(startedAt: Date, billingCycle: 'monthly' | 'yearly'): string` — returns an ISO timestamp one month (or one year) after `startedAt`, clamping day overflow to the last day of the target month. Uses UTC arithmetic.
+- Produces: `computeExpiry(startedAt: Date, billingCycle: 'monthly' | 'yearly'): string`, returns an ISO timestamp one month (or one year) after `startedAt`, clamping day overflow to the last day of the target month. Uses UTC arithmetic.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -104,7 +104,7 @@ describe('computeExpiry', () => {
 - [ ] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run src/lib/subscription-expiry.test.ts`
-Expected: FAIL — cannot resolve `./subscription-expiry`.
+Expected: FAIL, cannot resolve `./subscription-expiry`.
 
 - [ ] **Step 3: Implement the module**
 
@@ -183,7 +183,7 @@ Append to `src/lib/supabase/subscriptions.ts`:
  * Canonical "mark a mentee's subscription active" path. Used by the Zeffy stub
  * webhook and by the admin manual-activation control. Upserts the user's
  * current subscription as active, deactivates any older current rows, and
- * triggers auto-matching. Never throws — returns { ok, error? }.
+ * triggers auto-matching. Never throws, returns { ok, error? }.
  */
 export async function activateSubscription(input: {
   userId: string;
@@ -278,7 +278,7 @@ export async function activateSubscription(input: {
 - [ ] **Step 4: Type-check**
 
 Run: `npx tsc --noEmit`
-Expected: no errors. (Removing `stripe_subscription_id` may surface references in the Stripe webhook — that file is deleted in Task 8; if tsc flags it now, leave it for Task 8. If tsc errors ONLY in `src/app/api/webhooks/stripe/route.ts` or `src/app/api/subscriptions/cancel/route.ts`, note it in the report; those are addressed in Tasks 5 and 8.)
+Expected: no errors. (Removing `stripe_subscription_id` may surface references in the Stripe webhook, that file is deleted in Task 8; if tsc flags it now, leave it for Task 8. If tsc errors ONLY in `src/app/api/webhooks/stripe/route.ts` or `src/app/api/subscriptions/cancel/route.ts`, note it in the report; those are addressed in Tasks 5 and 8.)
 
 - [ ] **Step 5: Commit**
 
@@ -636,7 +636,7 @@ git commit -m "Persist plan Zeffy link via tier editor; remove Stripe price ID f
 - Consumes: `activateSubscription` (Task 3); `getAllSubscriptions`; `getAllPlans` from `@/lib/supabase/plans`.
 - Produces: a working admin Subscriptions page with per-user Activate (plan + billing cycle) and Cancel controls.
 
-- [ ] **Step 1: Diagnose the crash (systematic-debugging — root cause before fix)**
+- [ ] **Step 1: Diagnose the crash (systematic-debugging, root cause before fix)**
 
 With the dev server running, open `/dashboard/admin/subscriptions` as an admin (or read the dev-server error output for that route) and capture the actual error/stack. Do NOT guess. Note: the FK embed aliases (`subscriptions_plan_fkey`, `subscriptions_user_fkey`) are already correct (confirmed against the live schema), so the cause is NOT a wrong alias. The likely cause is `getAllSubscriptions` returning `null` (PostgREST returns `data: null` in some cases) which then crashes `subscriptions.length`/`.map` in the page, and/or an unguarded null in the embedded `plans`/`user_profiles`. Record the observed error in the report.
 
@@ -859,17 +859,17 @@ export default function SubscriptionsManager({
             subscriptions.map((s) => (
               <tr key={s.id} style={{ borderTop: "1px solid var(--border-color)" }}>
                 <td>
-                  <div>{s.userName ?? "—"}</div>
+                  <div>{s.userName ?? ", "}</div>
                   <div style={{ fontSize: "0.85em", opacity: 0.7 }}>
                     {s.userEmail ?? s.userId}
                   </div>
                 </td>
-                <td>{s.planName ?? "—"}</td>
+                <td>{s.planName ?? ", "}</td>
                 <td>{s.status}</td>
                 <td>
                   {s.expiresAt
                     ? new Date(s.expiresAt).toLocaleDateString()
-                    : "—"}
+                    : ", "}
                 </td>
                 <td>
                   {s.status !== "cancelled" && (
@@ -1007,7 +1007,7 @@ In `.env.local.example`, replace the Stripe block:
 
 ```
 # ── Stripe (only needed to demo payments/checkout) ──────────────────────
-# Use TEST keys for local demos. Leave as-is to skip payments — the rest of
+# Use TEST keys for local demos. Leave as-is to skip payments, the rest of
 # the app works; only checkout/webhook routes will error if invoked.
 STRIPE_SECRET_KEY=sk_test_xxx
 # From: stripe listen --forward-to localhost:3000/api/webhooks/stripe
@@ -1054,8 +1054,8 @@ git commit -m "Remove Stripe lib, webhook, dependency, and env vars"
 
 ## Final verification (after all tasks)
 
-- [ ] `npx vitest run` — all suites pass.
-- [ ] `npx tsc --noEmit` — clean.
-- [ ] `grep -rin "stripe" src/ package.json` — no matches.
-- [ ] Production build: stop any running `next dev` first (a build clobbers its `.next`), then `npx next build` — confirm it compiles and `/api/webhooks/zeffy` + `/dashboard/admin/subscriptions` build.
+- [ ] `npx vitest run`, all suites pass.
+- [ ] `npx tsc --noEmit`, clean.
+- [ ] `grep -rin "stripe" src/ package.json`, no matches.
+- [ ] Production build: stop any running `next dev` first (a build clobbers its `.next`), then `npx next build`, confirm it compiles and `/api/webhooks/zeffy` + `/dashboard/admin/subscriptions` build.
 - [ ] Restart the dev server for manual QA.

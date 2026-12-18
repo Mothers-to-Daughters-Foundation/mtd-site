@@ -1,4 +1,4 @@
-# Blog Rip — Design
+# Blog Rip, Design
 
 **Date:** 2026-10-05
 **Status:** Approved for planning
@@ -6,7 +6,7 @@
 
 ## Goal
 
-`/blog` mirrors the live blog — cards with image, title, excerpt, author, date,
+`/blog` mirrors the live blog, cards with image, title, excerpt, author, date,
 and read time. Each post has its own page (title, author, date, read time, hero
 image, Markdown body, and a Recent Posts list) with a view counter. Posts are
 stored as MDX. This cycle rips the 12 most recent posts (2022–2025); the older
@@ -26,7 +26,7 @@ page reads the count and a small client component fires the increment on mount.
 
 - `src/lib/mdx.ts`: add `author?: string;` to `BlogFrontmatter`.
 - `src/lib/reading-time.ts` (pure, tested): `readingTime(content: string): number`
-  — words / 200, rounded up, minimum 1. Rendered as "N min read".
+ , words / 200, rounded up, minimum 1. Rendered as "N min read".
 
 ### 2. View counter
 
@@ -103,7 +103,7 @@ Known author: post 1 is **Annamaria Ananiadis**.
 
 ## Testing
 
-- Unit (vitest): `readingTime` — empty → 1, ~200 words → 1, ~450 words → 3.
+- Unit (vitest): `readingTime`, empty → 1, ~200 words → 1, ~450 words → 3.
 - Build renders `/blog` + all `/blog/[slug]` routes.
 - Manual: list shows author + read time; post page shows author/date/read time,
   body, "N views" (and increments on reload), and 3 recent posts; view API

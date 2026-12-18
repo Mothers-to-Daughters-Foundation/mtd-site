@@ -38,7 +38,7 @@ export default function ForgotPasswordPage() {
     <>
       <div className={styles.header}>
         <Link href="/" className={styles.logoLink}>
-          MTD
+          M2D
         </Link>
         <h1 className={styles.title}>Reset your password</h1>
         <p className={styles.subtitle}>We&apos;ll email you a link to choose a new one.</p>

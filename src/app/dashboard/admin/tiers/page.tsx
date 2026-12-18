@@ -40,13 +40,12 @@ export default async function AdminTiersPage() {
     name: plan.name,
     slug: plan.slug,
     description: plan.description ?? "",
-    pricePerMonth: plan.monthly_price,
-    features: [],
+    pricePerMonth: Number(plan.monthly_price) || 0,
+    pricePerYear: Number(plan.yearly_price) || 0,
+    audience: plan.audience ?? null,
+    minAge: plan.min_age ?? null,
+    maxAge: plan.max_age ?? null,
     isActive: plan.is_active,
-    isDefault: false,
-    maxMentees: plan.mentor_limit,
-    createdAt: plan.created_at,
-    updatedAt: plan.updated_at,
   }));
 
   return (
@@ -54,7 +53,7 @@ export default async function AdminTiersPage() {
       <div className={styles.header}>
         <h1 className={styles.title}>Subscription Tiers</h1>
         <p className={styles.subtitle}>
-          Create and edit pricing tiers. Changes take effect immediately.
+          Create and edit membership plans. Members only see plans for their role and age group. Changes take effect immediately.
         </p>
       </div>
 

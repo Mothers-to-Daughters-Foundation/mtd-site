@@ -1,4 +1,4 @@
-# News Rip — Design
+# News Rip, Design
 
 **Date:** 2026-10-05
 **Status:** Approved for planning
@@ -7,7 +7,7 @@
 ## Goal
 
 Make `/news` faithfully mirror the live motherstodaughters.org newsroom: the
-intro copy, a hero image, and the real article list — with each article ripped
+intro copy, a hero image, and the real article list, with each article ripped
 into MDX including its full body, rendered at `/news/[slug]`.
 
 ## Architecture
@@ -28,20 +28,20 @@ reviews the ripped content after it is committed / in the running site.
 
 ## Components
 
-### 1. News list page — intro + hero (`src/app/(site)/news/page.tsx`)
+### 1. News list page, intro + hero (`src/app/(site)/news/page.tsx`)
 
 Add a header/intro block above the article grid, with this verbatim copy:
 
 - Title: **News**
 - Subhead: **Stay Inspired. Stay Informed.** followed by: "Welcome to the M2D
-  Newsroom—your go-to space for updates, insights, and stories shaping the
+  Newsroom, your go-to space for updates, insights, and stories shaping the
   future of women in business, leadership, and social impact."
 - **What You'll Find Here:**
   - **Program Highlights** – Success stories and major milestones from our mentorship cohorts
   - **Community Impact** – How M2D is empowering women globally through innovation and entrepreneurship
   - **Voices of Wisdom** – Thought leadership from our mentors, mentees, and partners
   - **Announcements & Events** – Exclusive updates on upcoming programs, networking opportunities, and collaborations
-- Closing: "We're not just telling stories—we're documenting a movement. Stay
+- Closing: "We're not just telling stories, we're documenting a movement. Stay
   connected, celebrate our wins, and be part of the journey."
 - Hero image: the MintRoomsShoot photo, downloaded to
   `public/images/news/hero.jpg`.
@@ -86,7 +86,7 @@ image is always downloaded.
 
 ### 4. Detail page (`src/app/(site)/news/[slug]/page.tsx`)
 
-Already renders the title, date, hero image, and Markdown body — no structural
+Already renders the title, date, hero image, and Markdown body, no structural
 change required. Verify it displays the ripped body correctly.
 
 ## Error Handling

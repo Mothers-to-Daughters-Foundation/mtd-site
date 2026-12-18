@@ -178,3 +178,8 @@
   padding: var(--spacing-6);
   color: var(--text-secondary);
 }
+.cardNote {
+  margin: var(--spacing-1) 0 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
