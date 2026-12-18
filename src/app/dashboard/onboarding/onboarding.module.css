@@ -386,3 +386,8 @@
   outline: 3px solid var(--brand-400, var(--brand-600));
   outline-offset: 2px;
 }
+
+/* The free choice sits with the plans but reads as the lighter option. */
+.planFree {
+  border-style: dashed;
+}

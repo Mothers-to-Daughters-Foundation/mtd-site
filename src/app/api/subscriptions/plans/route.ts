@@ -40,7 +40,7 @@ export async function GET(req: Request) {
   try {
     const { data: profile } = await createAdminClient()
       .from("user_profiles")
-      .select("role, birth_year")
+      .select("role, birth_year, free_until")
       .eq("id", user.id)
       .single();
     const role = profile?.role ?? "mentee";
@@ -59,6 +59,8 @@ export async function GET(req: Request) {
 
     return NextResponse.json({
       needsAge: role !== "admin" && ages.length === 0,
+      // When free access (no paid plan) would end; null = it never ends.
+      freeUntil: profile?.free_until ?? null,
       plans: plans.map((plan) => ({
         _id: plan.id,
         name: plan.name,

@@ -62,6 +62,15 @@ export async function POST(req: NextRequest) {
     }
     const releaseCode = () => supabase.rpc('release_join_code', { p_id: joinCodeId });
 
+    // Free access lasts as long as the join code: a member who doesn't take a
+    // paid plan keeps their account until the code expires.
+    const { data: codeRow } = await supabase
+      .from('join_codes')
+      .select('expires_at')
+      .eq('id', joinCodeId)
+      .maybeSingle();
+    const freeUntil = codeRow?.expires_at ?? null;
+
     // Create the auth user via Supabase Admin API (auto-confirms email)
     const { data: authData, error: authError } = await supabase.auth.admin.createUser({
       email,
@@ -88,6 +97,7 @@ export async function POST(req: NextRequest) {
       id: user.id,
       role,
       join_code_id: joinCodeId,
+      free_until: freeUntil,
       onboarding_completed: false,
     });
 

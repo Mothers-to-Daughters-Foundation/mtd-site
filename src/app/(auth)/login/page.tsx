@@ -7,7 +7,10 @@ import { useRouter } from 'next/navigation';
 import styles from './page.module.css';
 
 const DEACTIVATED_MESSAGE =
-  'This account has been deactivated. Contact connect@motherstodaughters.org if you think this is a mistake.';
+  'This account has been deactivated. If your free access has ended, or you think this is a mistake, contact connect@motherstodaughters.org.';
+
+const FREE_ENDED_MESSAGE =
+  'Your free access ended when your join code expired, so this account is now deactivated. To choose a membership and reactivate it, contact connect@motherstodaughters.org.';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -17,7 +20,11 @@ export default function LoginPage() {
 
   // Sent here after a deactivated account's session was ended.
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('deactivated')) {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('expired')) {
+      setStatus('error');
+      setErrorMessage(FREE_ENDED_MESSAGE);
+    } else if (params.get('deactivated')) {
       setStatus('error');
       setErrorMessage(DEACTIVATED_MESSAGE);
     }

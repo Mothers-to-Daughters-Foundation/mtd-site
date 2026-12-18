@@ -133,6 +133,12 @@ const MENTOR_STEPS: Step[] = [
   { id: 'plan' },
 ];
 
+/** The plan step's "continue free" choice. */
+const FREE = 'free';
+
+const formatDate = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 function isTyping(target: EventTarget | null) {
@@ -169,6 +175,8 @@ export default function OnboardingForm({
   });
   const [customInterest, setCustomInterest] = useState('');
   const [plans, setPlans] = useState<Plan[] | null>(null);
+  // When free access ends if they don't pay (their join code's expiry).
+  const [freeUntil, setFreeUntil] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const focusRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
@@ -183,7 +191,10 @@ export default function OnboardingForm({
     setPlans(null);
     fetch(`/api/subscriptions/plans?dob=${encodeURIComponent(dob)}`)
       .then((r) => (r.ok ? r.json() : { plans: [] }))
-      .then((data) => setPlans(Array.isArray(data.plans) ? data.plans : []))
+      .then((data) => {
+        setFreeUntil(typeof data.freeUntil === 'string' ? data.freeUntil : null);
+        setPlans(Array.isArray(data.plans) ? data.plans : []);
+      })
       .catch(() => setPlans([]));
   }, [step.id, dob]);
 
@@ -197,6 +208,10 @@ export default function OnboardingForm({
     }));
   }, []);
   const chosenPlan = plans?.find((p) => p._id === answers.planId);
+  const stayFree = answers.planId === FREE;
+  const chooseFree = useCallback(() => {
+    setAnswers((a) => ({ ...a, planId: FREE, billingCycle: '' }));
+  }, []);
 
   // Focus the text box of each text step as it appears.
   useEffect(() => {
@@ -244,12 +259,13 @@ export default function OnboardingForm({
       case 'expertise':
         return answers.expertise.trim() ? '' : 'Tell us what you can help with.';
       case 'plan':
+        if (stayFree) return '';
         if (!answers.planId || !chosenPlan) return 'Choose a plan.';
         return chosenPlan.billing.length && !answers.billingCycle ? 'Choose annual or monthly.' : '';
       default:
         return '';
     }
-  }, [answers, step, chosenPlan]);
+  }, [answers, step, chosenPlan, stayFree]);
 
   const submit = useCallback(async () => {
     setSaving(true);
@@ -330,11 +346,13 @@ export default function OnboardingForm({
         setAnswers((a) => ({ ...a, businessExperience: BUSINESS_EXPERIENCE_OPTIONS[i] }));
       } else if (step.id === 'plan' && plans && i < plans.length) {
         choosePlan(plans[i]);
+      } else if (step.id === 'plan' && plans && i === plans.length) {
+        chooseFree();
       }
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [next, plans, saving, step, toggle, choosePlan]);
+  }, [next, plans, saving, step, toggle, choosePlan, chooseFree]);
 
   const customInterests = useMemo(
     () => answers.interests.filter((v) => !INTEREST_OPTIONS.some((o) => o.value === v)),
@@ -595,8 +613,8 @@ export default function OnboardingForm({
               {plans === null && <p className={styles.help}>Loading plans…</p>}
               {plans?.length === 0 && (
                 <p className={styles.help}>
-                  No plan matches your age group yet. Please contact the M2D team at
-                  connect@motherstodaughters.org and we&apos;ll help you join.
+                  No paid plan matches your age group yet. You can continue free, and the M2D
+                  team at connect@motherstodaughters.org can help you choose a membership.
                 </p>
               )}
               <div className={styles.plans}>
@@ -635,6 +653,25 @@ export default function OnboardingForm({
                     </button>
                   );
                 })}
+                {plans && (
+                  <button
+                    type="button"
+                    className={`${styles.planCard} ${styles.planFree} ${stayFree ? styles.optionOn : ''}`}
+                    aria-pressed={stayFree}
+                    onClick={chooseFree}
+                  >
+                    <span className={styles.key} aria-hidden="true">
+                      {LETTERS[plans.length]}
+                    </span>
+                    <span className={styles.planName}>Continue free for now</span>
+                    <span className={styles.planPrice}>$0</span>
+                    <span className={styles.planDesc}>
+                      {freeUntil
+                        ? `Your free access lasts until ${formatDate(freeUntil)}, when your join code expires. Choose a membership before then to keep your account; after that date it is deactivated.`
+                        : 'Your join code has no end date, so free access does not expire. You can choose a membership any time.'}
+                    </span>
+                  </button>
+                )}
               </div>
 
               {chosenPlan && chosenPlan.billing.length > 1 && (

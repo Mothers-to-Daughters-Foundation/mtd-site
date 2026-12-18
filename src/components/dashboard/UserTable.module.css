@@ -283,3 +283,96 @@
   text-transform: none;
   max-width: 220px;
 }
+
+/* Access column: what the member can use, and the grant button. */
+.access {
+  display: grid;
+  gap: 2px;
+  min-width: 160px;
+}
+
+.accessText {
+  font-size: 0.8rem;
+  color: var(--text-primary);
+}
+
+.accessNote {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.linkBtn {
+  justify-self: start;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--brand-700);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.linkBtn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.linkBtn:focus-visible {
+  outline: 2px solid var(--brand-700);
+  outline-offset: 2px;
+}
+
+.primarySolid {
+  background: var(--brand-700);
+  border-color: var(--brand-700);
+  color: #fff;
+}
+
+.grantFieldset {
+  margin: 0;
+  padding: 0;
+  border: none;
+  display: grid;
+  gap: var(--spacing-2);
+}
+
+.grantOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+}
+
+.grantOption {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1.5px solid var(--border-color);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.grantOption input {
+  accent-color: var(--brand-700);
+  margin: 0;
+}
+
+.grantOption:focus-within {
+  outline: 2px solid var(--brand-700);
+  outline-offset: 2px;
+}
+
+.grantOptionOn {
+  border-color: var(--brand-700);
+  background: color-mix(in srgb, var(--brand-700) 10%, var(--surface-1));
+}
+
+/* Account status words are written as shown. */
+.badgePlain {
+  text-transform: none;
+}
