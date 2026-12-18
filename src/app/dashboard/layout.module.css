@@ -6,6 +6,7 @@
 
 .main {
   flex: 1;
+  min-width: 0;
   padding: var(--spacing-8);
   overflow-x: hidden;
   max-width: 100%;

@@ -92,7 +92,7 @@ export default function ChatDock() {
           .neq('sender_id', uid);
         setUnread(count ?? 0);
       } catch {
-        // Messaging not available yet (e.g. RLS not applied) — degrade quietly.
+        // Messaging not available yet (e.g. RLS not applied), degrade quietly.
         setThreads([]);
         setUnread(0);
       }

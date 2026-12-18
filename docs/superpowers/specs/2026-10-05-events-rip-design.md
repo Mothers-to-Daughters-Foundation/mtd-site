@@ -1,4 +1,4 @@
-# Events Rip — Design
+# Events Rip, Design
 
 **Date:** 2026-10-05
 **Status:** Approved for planning
@@ -21,7 +21,7 @@ server page. Images are downloaded into `public/images/events/`.
 
 ## Components
 
-### 1. `EventFrontmatter` (additive) — `src/lib/mdx.ts`
+### 1. `EventFrontmatter` (additive), `src/lib/mdx.ts`
 
 Add one optional field (does not disturb News/Blog):
 ```ts
@@ -35,7 +35,7 @@ Add above the sections, verbatim:
 - Paragraph: "Join us for inspiring events where women across generations come
   together to share stories, gain powerful insights, and build lasting
   relationships. Whether you're seeking mentorship, fresh perspectives, or a
-  community that uplifts and empowers—you belong here. Seats are limited—register
+  community that uplifts and empowers, you belong here. Seats are limited, register
   now and be part of the movement!"
 - Hero image downloaded to `public/images/events/hero.jpg`.
 
@@ -69,7 +69,7 @@ Manifest (title · slug · start · end · location · details URL · image sour
 
 Bodies: fetch each Details URL via WebFetch and transcribe. The 3
 `motherstodaughters.org/event-details/...` pages rip cleanly; the 2 `luma.com`
-pages are off-site/dynamic — transcribe what is available, and if a Luma fetch
+pages are off-site/dynamic, transcribe what is available, and if a Luma fetch
 yields little, fall back to a one-paragraph body from the title/location and note
 it. Images are downloaded from the Wix base media URL (no transform suffix).
 
@@ -79,9 +79,9 @@ Extract the Upcoming and Past grids into a client component that:
 - Shows the first **6** events per section, with a **Load More** button revealing
   the rest (hidden when ≤6).
 - Each card shows: image (or placeholder), title, **date + time range**
-  (formatted from `date`/`endDate`), location, an **RSVP state** —
+  (formatted from `date`/`endDate`), location, an **RSVP state** , 
   `rsvpState === 'closed'` → a "RSVP Closed" badge; otherwise an "RSVP" button to
-  `rsvpUrl` — a **More info** link to `/events/[slug]`, and a **Details** link out
+  `rsvpUrl`, a **More info** link to `/events/[slug]`, and a **Details** link out
   to `rsvpUrl` (`target="_blank"`).
 
 Upcoming vs Past split stays date-based (`date >= now`), as today.
@@ -109,6 +109,6 @@ image, and the Markdown body. Enhance only as needed to show date-time + locatio
 ## Out of Scope
 
 - Blog rip (separate cycle).
-- Real RSVP/registration handling — Details links point to the external Luma /
+- Real RSVP/registration handling, Details links point to the external Luma /
   event-details pages (registration lives off-site).
 - Removing or restyling the existing "Mentors Mixer" callout.

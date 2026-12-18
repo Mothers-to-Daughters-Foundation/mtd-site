@@ -7,7 +7,7 @@ let client: Stripe | null = null;
 export function getStripe(): Stripe | null {
   const key = process.env.STRIPE_SECRET_KEY;
   if (!key) return null;
-  client ??= new Stripe(key, { appInfo: { name: "mtd-site" } });
+  client ??= new Stripe(key, { appInfo: { name: "m2d-site" } });
   return client;
 }
 

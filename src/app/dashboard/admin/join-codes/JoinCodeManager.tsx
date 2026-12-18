@@ -22,6 +22,7 @@ function formatDate(iso: string) {
 
 export default function JoinCodeManager({ initialCodes }: { initialCodes: JoinCode[] }) {
   const [codes, setCodes] = useState(initialCodes);
+  const [role, setRole] = useState<"mentee" | "mentor">("mentee");
   const [label, setLabel] = useState("");
   const [maxUses, setMaxUses] = useState("1");
   const [expiresInDays, setExpiresInDays] = useState("30");
@@ -38,6 +39,7 @@ export default function JoinCodeManager({ initialCodes }: { initialCodes: JoinCo
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          role,
           label: label.trim() || undefined,
           maxUses: maxUses ? Number(maxUses) : null,
           expiresInDays: expiresInDays ? Number(expiresInDays) : null,
@@ -86,6 +88,21 @@ export default function JoinCodeManager({ initialCodes }: { initialCodes: JoinCo
     <>
       <form className={styles.form} onSubmit={create}>
         <h2 className={styles.formTitle}>New code</h2>
+        <fieldset className={styles.roleChoice}>
+          <legend>This code is for</legend>
+          {(["mentee", "mentor"] as const).map((r) => (
+            <label key={r} className={`${styles.roleOption} ${role === r ? styles.roleOn : ""}`}>
+              <input
+                type="radio"
+                name="code-role"
+                value={r}
+                checked={role === r}
+                onChange={() => setRole(r)}
+              />
+              {r === "mentee" ? "Mentees" : "Mentors"}
+            </label>
+          ))}
+        </fieldset>
         <div className={styles.fields}>
           <label className={styles.field}>
             <span>Who it&apos;s for (optional)</span>
@@ -141,6 +158,7 @@ export default function JoinCodeManager({ initialCodes }: { initialCodes: JoinCo
               <li key={c.id} className={styles.card}>
                 <div className={styles.cardTop}>
                   <code className={styles.code}>{c.code}</code>
+                  <span className={styles.rolePill}>{c.role === "mentor" ? "Mentor" : "Mentee"}</span>
                   <span className={`${styles.badge} ${styles[`badge_${status}`]}`}>
                     {STATUS_LABEL[status]}
                   </span>

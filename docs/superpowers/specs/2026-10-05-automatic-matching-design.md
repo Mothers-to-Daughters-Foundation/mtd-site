@@ -1,8 +1,8 @@
-# Automatic Mentor–Mentee Matching — Design
+# Automatic Mentor–Mentee Matching, Design
 
 **Date:** 2026-10-05
 **Status:** Approved (pending spec review)
-**Roadmap item:** Launch — "Automatic matching from mentor career areas and expertise (deterministic and soft), paid mentees only."
+**Roadmap item:** Launch, "Automatic matching from mentor career areas and expertise (deterministic and soft), paid mentees only."
 
 ## Goal
 
@@ -17,10 +17,10 @@ Stripe webhook once real payments are live; an admin can reassign any match.
 
 - **Paid mentees only:** a mentee is eligible only when `getMenteeAccess(menteeId).hasAccess` is true (active paid plan). Free / unpaid mentees are never auto-matched.
 - **One active mentorship per mentee:** skip a mentee who already has a `status='active'` mentorship.
-- **No hard mentor capacity cap** — load-balancing tiebreak (prefer mentors with fewer active mentees).
+- **No hard mentor capacity cap**: load-balancing tiebreak (prefer mentors with fewer active mentees).
 - **No overlap → no auto-match:** if no mentor has any deterministic or soft overlap, leave the mentee unmatched (admin matches them manually). Never force a zero-overlap pairing.
 - **Mentors set career areas on their profile page** (no mentor onboarding gate); mentors with none set simply won't deterministically match.
-- **Out of scope:** changing subscription/Stripe flows; a mentee-facing "pick a mentor" UI; mentor consent/accept step; notifying the parties (could be added later via the existing notification system — noted, not built).
+- **Out of scope:** changing subscription/Stripe flows; a mentee-facing "pick a mentor" UI; mentor consent/accept step; notifying the parties (could be added later via the existing notification system, noted, not built).
 
 ## Data model (migration, Management API)
 
@@ -30,7 +30,7 @@ rows in the existing `mentorships` table (`mentor_id, mentee_id, status`).
 
 ## Components
 
-### 1. Matching engine — `src/lib/matching.ts` (pure, unit-tested)
+### 1. Matching engine, `src/lib/matching.ts` (pure, unit-tested)
 
 ```ts
 export type MenteeForMatch = { interests: string[]; careerGoals: string[] };
@@ -53,18 +53,18 @@ export function rankMentors(mentee: MenteeForMatch, mentors: MentorForMatch[]): 
 - Else `kind: 'none'`, `score: 0`.
 - `rankMentors` returns all mentors sorted best-first by: kind rank (deterministic > soft > none), then `score` desc, then `activeMenteeCount` asc (load-balance). Ties beyond that are stable.
 
-### 2. Matching service — `src/lib/matching-service.ts`
+### 2. Matching service, `src/lib/matching-service.ts`
 
 `async autoMatchMentee(menteeId: string): Promise<{ matched: boolean; mentorId?: string; kind?: MatchKind; reason?: 'not_paid' | 'already_matched' | 'no_candidate' | 'error' }>`
 Using the service-role client, and fail-safe (any throw → `{ matched: false, reason: 'error' }`, logged):
-1. `getMenteeAccess(menteeId)` — if not `hasAccess` → `{ matched:false, reason:'not_paid' }`.
-2. Query `mentorships` for `mentee_id = menteeId AND status='active'` — if one exists → `{ matched:false, reason:'already_matched' }`.
+1. `getMenteeAccess(menteeId)`, if not `hasAccess` → `{ matched:false, reason:'not_paid' }`.
+2. Query `mentorships` for `mentee_id = menteeId AND status='active'`, if one exists → `{ matched:false, reason:'already_matched' }`.
 3. Load the mentee's `interests` + `career_goals`.
 4. Load mentor candidates: `user_profiles` where `role='mentor'` → `{ id, career_areas, expertise }`; and active-mentee counts from `mentorships` where `status='active'` grouped by `mentor_id`.
 5. `rankMentors(...)`; take the first with `kind !== 'none'`. If none → `{ matched:false, reason:'no_candidate' }`.
 6. `createMentorship({ mentor_id, mentee_id })` (status active). Return `{ matched:true, mentorId, kind }`.
 
-### 3. Admin "Run auto-match" — `POST /api/admin/matches/auto`
+### 3. Admin "Run auto-match", `POST /api/admin/matches/auto`
 Admin-only. Lists all `role='mentee'` user ids, calls `autoMatchMentee` for each
 (which internally skips not-paid / already-matched), and returns a summary:
 `{ matched: number, skipped: { not_paid, already_matched, no_candidate, error } }`.

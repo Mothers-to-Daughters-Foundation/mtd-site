@@ -1,11 +1,11 @@
 
 # Product Roadmap
 
-This document tracks planned features and integrations for the MTD site.
+This document tracks planned features and integrations for the M2D site.
 
 ## Planned Integrations
 
-### Dashboard — External Courses
+### Dashboard, External Courses
 
 #### Create Your Personal Brand: 5 Steps to Building Authenticity
 
@@ -22,7 +22,7 @@ This document tracks planned features and integrations for the MTD site.
 |---|---|---|
 | Mentor dashboard | ✅ Planned (see `AUTHENTICATION_FEATURES.md`) | Role-based access |
 | Donor portal | ✅ Planned (see `AUTHENTICATION_FEATURES.md`) | Donation history & impact |
-| External course integration — Doltam "Create Your Personal Brand" | 🔲 Planned | Embed/link in dashboard courses section |
+| External course integration, Doltam "Create Your Personal Brand" | 🔲 Planned | Embed/link in dashboard courses section |
 | Admin panel | 🔲 Future | Manage users, content, and events |
 | Mentor availability calendar | 🔲 Launch | Date-time picker; assigned mentee is notified. External calendar/Calendly is post-launch |
 | Automatic mentor–mentee matching | ✅ Done | Weighted scoring across five shared questions, mentor capacity, admin review queue, optional budget-capped AI. Paid mentees only |
@@ -68,7 +68,7 @@ The footer currently prints the words Instagram, LinkedIn, Facebook, TikTok, and
 On `/programs`, the left side of the image carousel uses the live [programs](https://www.motherstodaughters.org/programs) copy, word for word and in the same style:
 
 - **M2D Intergenerational Mentoring Program**
-- A Transformational Six-Month Journey—At No Cost
+- A Transformational Six-Month Journey, At No Cost
 - Mothers to Daughters (M2D) offers a high-impact mentorship program designed to equip young women with the entrepreneurial mindset, strategies, and leadership skills needed to excel. Through immersive mentorship and hands-on workshops,
 - Invest in yourself. Build your legacy. Enroll today.
 - Interest Form
@@ -149,7 +149,7 @@ What has to change as membership grows. Ordered by when it starts to hurt. Items
 | Area | Today | Why it matters | Recommendation |
 |---|---|---|---|
 | Paid activation | The Zeffy activation webhook is a stub; Zeffy doesn't call it on its own | Paid members aren't marked paid automatically, so they never get matched or unlocked | Decide how a Zeffy payment becomes an active subscription: an integration (e.g. Zapier from Zeffy), or an admin "mark as paid" button as a stopgap |
-| Password reset | ✅ Done: "Forgot password?" on sign-in, `/forgot-password` and `/reset-password` | — | Add `/reset-password` to Supabase redirect URLs. Optional: switch the reset email template to `token_hash` links so they work in any browser |
+| Password reset | ✅ Done: "Forgot password?" on sign-in, `/forgot-password` and `/reset-password` |, | Add `/reset-password` to Supabase redirect URLs. Optional: switch the reset email template to `token_hash` links so they work in any browser |
 | Transactional email | Only Supabase's built-in sender, which is rate-limited and meant for testing | Sign-up, reset and match emails stop arriving once a few people sign up | Connect a custom SMTP provider (Resend, Postmark or Amazon SES) in Supabase; add "you've been matched" emails |
 | Supabase plan | Production project on the Free plan | Free projects pause after a period of inactivity and have limited backups | Move production to Pro before launch, turn on backups, and keep a separate staging project |
 | Database schema | Migrations only cover recent changes; the original tables were made by hand | A new environment (staging, disaster recovery) can't be rebuilt from the repo | Export the current schema into `supabase/migrations/0000_baseline.sql` |

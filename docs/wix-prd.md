@@ -1,6 +1,6 @@
-# Wix Site PRD — Pre-Migration Requirements
+# Wix Site PRD, Pre-Migration Requirements
 
-**Organization:** Mothers to Daughters Foundation (MTD)  
+**Organization:** Mothers to Daughters Foundation (M2D)  
 **Document type:** Product Requirements Document  
 **Scope:** Current Wix site feature inventory and requirements, captured before migration to the GitHub Pages static site  
 **Status:** Reference / Migration baseline
@@ -9,7 +9,7 @@
 
 ## Overview
 
-This document captures the full product requirements and feature inventory of the **current MTD Wix website** as a baseline for the migration to a Next.js / GitHub Pages static site. All requirements listed here must either be reproduced in the new site or explicitly marked as out-of-scope with an agreed-upon reason.
+This document captures the full product requirements and feature inventory of the **current M2D Wix website** as a baseline for the migration to a Next.js / GitHub Pages static site. All requirements listed here must either be reproduced in the new site or explicitly marked as out-of-scope with an agreed-upon reason.
 
 ---
 
@@ -18,7 +18,7 @@ This document captures the full product requirements and feature inventory of th
 | Attribute | Value |
 |---|---|
 | Organization name | Mothers to Daughters Foundation |
-| Abbreviation | M2D / MTD |
+| Abbreviation | M2D |
 | Tagline | "Bridging Generations. Empowering Women." |
 | Mission | Empower young women by connecting them with the wisdom and insights of experienced mentors, fostering personal growth, professional development, and meaningful intergenerational relationships |
 | Vision | A world where women of all generations thrive through intergenerational wisdom, driving inclusivity and gender equity for lasting global economic and social impact |
@@ -28,7 +28,7 @@ This document captures the full product requirements and feature inventory of th
 
 ### Brand Assets Required from Wix
 
-- [ ] Organization logo (`MDLOGO.png` — already in `/public/images/`)
+- [ ] Organization logo (`MDLOGO.png`, already in `/public/images/`)
 - [ ] Hero image
 - [ ] Program images
 - [ ] Founder/team headshots
@@ -121,20 +121,20 @@ Footer bottom bar: Legal · Privacy Policy · Disclaimer · Copyright notice
 
 **Sections (in order):**
 
-1. **Hero** — Full-width image with headline "Bridging Generations. Empowering Women.", sub-headline, and two CTAs: "Support Our Mission" (Donate) and "Join the Community" (Register)
-2. **Empowering Young Women** — Two-column image + text block: "Empowering Young Women to Become Leaders"
-3. **Programs Overview** — Two-column cards: Intergenerational Mentoring Cohort Program and Free Slack Community; "Learn more" links
-4. **Impact Metrics** — Four stat cards:
-   - 5 — Years in the Business
-   - 100+ — Women Mentored
-   - 300+ — Events Held
-   - $200k+ — Donations
-5. **Donate CTA** — "She Could Be Your Daughter. Your Sister. Your Future Leader." + Donate Now button
-6. **Impact Stories** — Featured pull-quote from a program participant; link to blog
-7. **Partners** — Logo grid carousel of 20 partner organizations (see §8)
-8. **Founder Statement** — Photo of Francine Mbvoumbo + quote about intergenerational mentoring
-9. **Newsletter CTA** — "Stay Connected" section with inline newsletter form
-10. **Content Feed** — "We're Making Waves" — latest 3 items (blog posts + upcoming events) as cards
+1. **Hero**: Full-width image with headline "Bridging Generations. Empowering Women.", sub-headline, and two CTAs: "Support Our Mission" (Donate) and "Join the Community" (Register)
+2. **Empowering Young Women**: Two-column image + text block: "Empowering Young Women to Become Leaders"
+3. **Programs Overview**: Two-column cards: Intergenerational Mentoring Cohort Program and Free Slack Community; "Learn more" links
+4. **Impact Metrics**: Four stat cards:
+   - 5, Years in the Business
+   - 100+, Women Mentored
+   - 300+, Events Held
+   - $200k+, Donations
+5. **Donate CTA**: "She Could Be Your Daughter. Your Sister. Your Future Leader." + Donate Now button
+6. **Impact Stories**: Featured pull-quote from a program participant; link to blog
+7. **Partners**: Logo grid carousel of 20 partner organizations (see §8)
+8. **Founder Statement**: Photo of Francine Mbvoumbo + quote about intergenerational mentoring
+9. **Newsletter CTA**: "Stay Connected" section with inline newsletter form
+10. **Content Feed**: "We're Making Waves", latest 3 items (blog posts + upcoming events) as cards
 
 ### 4.2 About Page (`/about`)
 
@@ -208,7 +208,7 @@ Footer bottom bar: Legal · Privacy Policy · Disclaimer · Copyright notice
 ### 4.12 Courses Page (`/courses`)
 
 - Internal course listings (empty; to be populated)
-- External courses section — currently featuring:
+- External courses section, currently featuring:
   - "Create Your Personal Brand: 5 Steps to Building Authenticity" by **Doltam Creative Solutions** ([link](https://doltam.podia.com/creating-your-personal-brand-5-steps-to-building-authenticity))
 
 ### 4.13 Mentors Mixer (`/mentors-mixer`)
@@ -229,9 +229,9 @@ Footer bottom bar: Legal · Privacy Policy · Disclaimer · Copyright notice
 
 ### 4.16 Legal Pages
 
-- `/legal` — index with links to Privacy Policy and Disclaimer
-- `/legal/privacy-policy` — full policy text (to be migrated from Wix)
-- `/legal/disclaimer` — full disclaimer text (to be migrated from Wix)
+- `/legal`, index with links to Privacy Policy and Disclaimer
+- `/legal/privacy-policy`, full policy text (to be migrated from Wix)
+- `/legal/disclaimer`, full disclaimer text (to be migrated from Wix)
 
 ---
 
@@ -436,10 +436,10 @@ The following Wix/server-side features are **not included** in the GitHub Pages 
 
 | Feature | Reason | Planned Location |
 |---|---|---|
-| User authentication (login/register) | Requires server-side rendering | `src/app/(auth)/` — excluded from static build |
-| Mentor dashboard | Requires authenticated session + database | `src/app/dashboard/mentor/` — excluded from static build |
-| Donor portal | Requires authenticated session + donation data | `src/app/dashboard/donor/` — excluded from static build |
-| API routes | No server runtime on GitHub Pages | `src/app/api/` — excluded from static build |
+| User authentication (login/register) | Requires server-side rendering | `src/app/(auth)/`, excluded from static build |
+| Mentor dashboard | Requires authenticated session + database | `src/app/dashboard/mentor/`, excluded from static build |
+| Donor portal | Requires authenticated session + donation data | `src/app/dashboard/donor/`, excluded from static build |
+| API routes | No server runtime on GitHub Pages | `src/app/api/`, excluded from static build |
 | MongoDB / database | No persistent runtime | Planned for Vercel deployment |
 | Real-time RSVP counts | Requires backend | Future feature |
 | Mentee–mentor matching | Requires backend logic | Future feature |
@@ -466,7 +466,7 @@ The following Wix/server-side features are **not included** in the GitHub Pages 
 
 ## 17. Migration Checklist
 
-### Phase 0 — Gather
+### Phase 0, Gather
 
 - [ ] Download all Wix sitemap XML files
 - [ ] Export all page text content
@@ -474,13 +474,13 @@ The following Wix/server-side features are **not included** in the GitHub Pages 
 - [ ] Record all social media profile URLs
 - [ ] Note all third-party integration IDs/keys
 
-### Phase 1 — Map
+### Phase 1, Map
 
 - [ ] Populate `docs/migration/urls.csv` with old → new URL mappings
 - [ ] Identify all required 301 redirects
 - [ ] Flag SEO-sensitive URLs
 
-### Phase 2 — Build
+### Phase 2, Build
 
 - [ ] Replace placeholder content in all pages with real Wix content
 - [ ] Upload all images to `/public/images/`
@@ -488,7 +488,7 @@ The following Wix/server-side features are **not included** in the GitHub Pages 
 - [ ] Set `NEXT_PUBLIC_ZEFFY_URL`
 - [ ] Set `NEXT_PUBLIC_GA_MEASUREMENT_ID` and `NEXT_PUBLIC_CLARITY_ID`
 
-### Phase 3 — Test
+### Phase 3, Test
 
 - [ ] Complete QA checklist (`docs/qa-checklist.md`)
 - [ ] Verify all redirects resolve correctly
@@ -497,7 +497,7 @@ The following Wix/server-side features are **not included** in the GitHub Pages 
 - [ ] Test on mobile (iOS Safari, Android Chrome)
 - [ ] Test on desktop (Chrome, Firefox, Safari, Edge)
 
-### Phase 4 — Launch
+### Phase 4, Launch
 
 - [ ] Complete launch checklist (`docs/launch-checklist.md`)
 - [ ] Keep Wix site live during DNS cutover
@@ -507,4 +507,4 @@ The following Wix/server-side features are **not included** in the GitHub Pages 
 ---
 
 *Last updated: 2026-03-07*  
-*Document owner: MTD Engineering / Content Team*
+*Document owner: M2D Engineering / Content Team*

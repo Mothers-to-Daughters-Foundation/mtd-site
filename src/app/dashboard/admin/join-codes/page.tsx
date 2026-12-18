@@ -36,7 +36,7 @@ export default async function AdminJoinCodesPage() {
         <p className={styles.subtitle}>
           {error
             ? "Could not load join codes. Has migration 0018 been applied?"
-            : "New members need a join code to create an account. Make a code, then send the person the code or the sign-up link."}
+            : "New members need a join code to create an account. Each code is for mentees or mentors, and the account gets that role. Make a code, then send the person the code or the sign-up link."}
         </p>
       </div>
       <JoinCodeManager initialCodes={data ?? []} />

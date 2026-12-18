@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPlanById } from "@/lib/supabase/plans";
-import { tierKind } from "@/lib/onboarding";
+import { isPaidPlan } from "@/lib/plan-eligibility";
 import { getStripe } from "@/lib/stripe";
 
 export async function POST() {
@@ -33,7 +33,7 @@ export async function POST() {
 
     // The Free plan has no payments, so there is nothing to cancel.
     const plan = subscription.plan_id ? await getPlanById(subscription.plan_id) : null;
-    if (!plan || tierKind(plan.monthly_price) === "free") {
+    if (!isPaidPlan(plan)) {
       return NextResponse.json({ error: "The Free plan has nothing to cancel." }, { status: 400 });
     }
 

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Switch from '@/components/ui/Switch';
 import styles from './UserTable.module.css';
 
 interface Tier {
@@ -21,6 +22,9 @@ interface User {
 
   /** Sign-in blocked by an admin; reversible. */
   deactivated?: boolean;
+
+  /** Mentors only: false means a legacy member, not offered new matches. */
+  availableForMatching?: boolean;
 
   subscriptionStatus?: string;
 
@@ -148,7 +152,11 @@ export default function UserTable({ users: initialUsers, tiers, currentUserId }:
       !search ||
       u.name.toLowerCase().includes(search.toLowerCase()) ||
       u.email.toLowerCase().includes(search.toLowerCase());
-    const matchesRole = !roleFilter || u.role === roleFilter;
+    const matchesRole =
+      !roleFilter ||
+      (roleFilter === 'legacy'
+        ? u.role === 'mentor' && u.availableForMatching === false
+        : u.role === roleFilter);
     const matchesStatus =
       !statusFilter || (u.subscriptionStatus || 'none') === statusFilter;
     return matchesSearch && matchesRole && matchesStatus;
@@ -173,6 +181,29 @@ export default function UserTable({ users: initialUsers, tiers, currentUserId }:
       setActionMsg(data.error ?? 'Failed to update role');
     }
     setTimeout(() => setActionMsg(''), 3000);
+  };
+
+  // Active mentors can be matched; switched-off mentors are legacy members.
+  const handleMatching = async (u: User, on: boolean) => {
+    setBusyId(u._id);
+    const res = await fetch(`/api/admin/users/${u._id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ availableForMatching: on }),
+    });
+    setBusyId(null);
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      flash('error', data.error ?? 'Could not change matching.');
+      return;
+    }
+    setUsers((prev) => prev.map((x) => (x._id === u._id ? { ...x, availableForMatching: on } : x)));
+    flash(
+      'success',
+      on
+        ? `${u.name || u.email} is active for matching.`
+        : `${u.name || u.email} is now a legacy member. She stays in the system but won't get new matches.`
+    );
   };
 
   const tierName = (tierId?: string) =>
@@ -203,6 +234,7 @@ export default function UserTable({ users: initialUsers, tiers, currentUserId }:
           <option value="admin">Admin</option>
           <option value="mentor">Mentor</option>
           <option value="mentee">Mentee</option>
+          <option value="legacy">Legacy members</option>
         </select>
         <select
           value={statusFilter}
@@ -224,6 +256,7 @@ export default function UserTable({ users: initialUsers, tiers, currentUserId }:
               <th>Name</th>
               <th>Email</th>
               <th>Role</th>
+              <th>Matching</th>
               <th>Subscription</th>
               <th>Plan</th>
               <th>Joined</th>
@@ -236,7 +269,7 @@ export default function UserTable({ users: initialUsers, tiers, currentUserId }:
           <tbody>
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={8} className={styles.emptyCell}>
+                <td colSpan={9} className={styles.emptyCell}>
                   No users match the current filters.
                 </td>
               </tr>
@@ -260,6 +293,21 @@ export default function UserTable({ users: initialUsers, tiers, currentUserId }:
                     </select>
                   </td>
                   <td>
+                    {u.role === 'mentor' ? (
+                      <Switch
+                        id={`match-${u._id}`}
+                        checked={u.availableForMatching !== false}
+                        onChange={(on) => handleMatching(u, on)}
+                        label={`Active for matching: ${u.name || u.email}`}
+                        hideLabel
+                        stateText={['Active', 'Legacy member']}
+                        disabled={busyId === u._id}
+                      />
+                    ) : (
+                      '-'
+                    )}
+                  </td>
+                  <td>
                     <span
                       className={`${styles.badge} ${styles[`badge-${u.subscriptionStatus || 'none'}`] ?? ''}`}
                     >
@@ -267,13 +315,13 @@ export default function UserTable({ users: initialUsers, tiers, currentUserId }:
                     </span>
                   </td>
                   <td>
-                    {u.role === 'mentee' ? (
+                    {u.role !== 'admin' ? (
                       <select
                         aria-label={`Plan for ${u.name || u.email}`}
                         value={u.subscriptionTierId || ''}
                         disabled={busyId === u._id}
                         onChange={(e) => handlePlan(u, e.target.value)}
-                        className={styles.roleSelect}
+                        className={`${styles.roleSelect} ${styles.planSelect}`}
                       >
                         {!u.subscriptionTierId && <option value="">No plan</option>}
                         {u.subscriptionTierId && !tiers.some((t) => t._id === u.subscriptionTierId) && (

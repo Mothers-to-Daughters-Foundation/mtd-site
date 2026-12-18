@@ -10,11 +10,11 @@
 
 ## Global Constraints
 
-- Next.js App Router, TypeScript strict — match existing file style and CSS-module pattern.
+- Next.js App Router, TypeScript strict, match existing file style and CSS-module pattern.
 - Access rule (verbatim from spec): a mentee has access iff `is_current` subscription on a **paid** plan (`monthly_price > 0`), `status` in (`active`, `trial`), and `expires_at` null or in the future. `mentor`/`admin` always have access. Fail-closed on error.
 - Blocked reasons: `no_subscription | free_tier | expired | cancelled | paused`; access reason `ok`.
 - Server-enforced: UI locked states MUST be backed by server checks + API 403s.
-- Do NOT run `npm run build` (or `next build`) while the dev server is running — it clobbers the dev `.next`. Verify types with `npx tsc --noEmit`. Only run a production build after stopping the dev server.
+- Do NOT run `npm run build` (or `next build`) while the dev server is running, it clobbers the dev `.next`. Verify types with `npx tsc --noEmit`. Only run a production build after stopping the dev server.
 - Commit after each task. Co-author trailer: `Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>`.
 
 ---
@@ -88,7 +88,7 @@ describe('evaluateMenteeAccess', () => {
 - [ ] **Step 3: Run the test to verify it fails**
 
 Run: `npx vitest run src/lib/access-rule.test.ts`
-Expected: FAIL — cannot resolve `./access-rule` / `evaluateMenteeAccess` is not a function.
+Expected: FAIL, cannot resolve `./access-rule` / `evaluateMenteeAccess` is not a function.
 
 - [ ] **Step 4: Write the minimal implementation**
 
@@ -113,7 +113,7 @@ export type AccessPlan = { monthly_price: number | string } | null;
 
 /**
  * Decide whether a user may use the paid-gated features (mentor chat,
- * resources, sessions). Pure — no I/O. See the design spec for the rule.
+ * resources, sessions). Pure, no I/O. See the design spec for the rule.
  */
 export function evaluateMenteeAccess(
   role: string,
@@ -258,7 +258,7 @@ Expected: no errors.
 - [ ] **Step 4: Verify the route is wired (dev server running)**
 
 Run: `curl -s -o NUL -w "%{http_code}\n" http://localhost:3000/api/me/access`
-Expected: `401` (exists, auth-gated) — use PowerShell `Invoke-WebRequest` if curl is unavailable; a 401 confirms the route resolves.
+Expected: `401` (exists, auth-gated), use PowerShell `Invoke-WebRequest` if curl is unavailable; a 401 confirms the route resolves.
 
 - [ ] **Step 5: Commit**
 
@@ -605,6 +605,6 @@ git commit -m "Verify paid-access gating end to end"
 - Mentor/admin never gated → encoded in `evaluateMenteeAccess` (Task 1), used everywhere. ✓
 - Tests → Task 1 (unit) + Task 7 (build + manual). ✓
 
-**Placeholder scan:** none — every step has concrete code or an exact command.
+**Placeholder scan:** none, every step has concrete code or an exact command.
 
 **Type consistency:** `MenteeAccess`/`MenteeAccessReason` defined in Task 1, imported unchanged in Tasks 2/3; `getMenteeAccess(userId): Promise<MenteeAccess>` used identically in Tasks 2/4/5; `/api/me/access` shape `{ hasAccess, reason }` produced in Task 2 and consumed in Task 6.

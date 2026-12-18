@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Make `/events` mirror the live event list — hero/intro, real events split Upcoming/Past with date-time, location, RSVP state, More-info + Details links, and Load More — with each event ripped into MDX with a full body.
+**Goal:** Make `/events` mirror the live event list, hero/intro, real events split Upcoming/Past with date-time, location, RSVP state, More-info + Details links, and Load More, with each event ripped into MDX with a full body.
 
 **Architecture:** Reuse the MDX pipeline (`getAllEvents`, `EventFrontmatter`) and `/events` routes. Add an additive `rsvpState` to `EventFrontmatter` and a pure `formatEventWhen` date-time helper (unit-tested). The event grid becomes a client component with Load More; the hero + existing "Mentors Mixer" callout stay in the server page. Images download to `public/images/events/`.
 
@@ -11,7 +11,7 @@
 ## Global Constraints
 
 - Hero copy is VERBATIM (heading "Step into a space where wisdom, connection, and transformation come to life" + the "Join us for inspiring events…register now and be part of the movement!" paragraph).
-- JSX text escapes apostrophes/ampersands/dashes as HTML entities (`&rsquo;`, `&amp;`, `&ndash;`, `&mdash;`) — a clean `tsc` does NOT catch this; `next build` fails on `react/no-unescaped-entities`.
+- JSX text escapes apostrophes/ampersands/dashes as HTML entities (`&rsquo;`, `&amp;`, `&ndash;`, `&mdash;`), a clean `tsc` does NOT catch this; `next build` fails on `react/no-unescaped-entities`.
 - 5 ripped events with the slugs/dates in the manifest (ISO date-time, no TZ suffix, matching the existing `mentors-mixer-4-0` pattern `2024-05-30T18:00:00`). All 5 are `rsvpState: closed`.
 - Images downloaded to `public/images/events/`, never hotlinked from Wix; download from the base Wix media URL (no transform suffix). A failed download → omit `image` (card placeholder).
 - Upcoming vs Past split is date-based (`date >= now`). Each section shows 6 cards then a Load More.
@@ -28,7 +28,7 @@
 - Test: `src/lib/event-format.test.ts`
 
 **Interfaces:**
-- Produces: `formatEventWhen(date: string, endDate?: string): string` — a human date + time range, e.g. `"May 14, 2026 · 6:00 PM – 9:00 PM"` (same-day range), `"January 21, 2026 · 7:00 PM"` (no endDate), `""` (unparseable date). And `EventFrontmatter.rsvpState?: 'open' | 'closed'`.
+- Produces: `formatEventWhen(date: string, endDate?: string): string`, a human date + time range, e.g. `"May 14, 2026 · 6:00 PM – 9:00 PM"` (same-day range), `"January 21, 2026 · 7:00 PM"` (no endDate), `""` (unparseable date). And `EventFrontmatter.rsvpState?: 'open' | 'closed'`.
 
 - [ ] **Step 1: Add the optional field**
 
@@ -74,7 +74,7 @@ describe('formatEventWhen', () => {
 - [ ] **Step 3: Run tests to verify they fail**
 
 Run: `npx vitest run src/lib/event-format.test.ts`
-Expected: FAIL — cannot resolve `./event-format`.
+Expected: FAIL, cannot resolve `./event-format`.
 
 - [ ] **Step 4: Implement**
 
@@ -121,7 +121,7 @@ export function formatEventWhen(date: string, endDate?: string): string {
 - [ ] **Step 5: Run tests to verify they pass**
 
 Run: `npx vitest run src/lib/event-format.test.ts`
-Expected: PASS (4 tests). If a time assertion fails due to the runner's ICU/locale, do NOT weaken the implementation — report it; the controller will confirm the environment.
+Expected: PASS (4 tests). If a time assertion fails due to the runner's ICU/locale, do NOT weaken the implementation, report it; the controller will confirm the environment.
 
 - [ ] **Step 6: Commit**
 
@@ -491,7 +491,7 @@ git commit -m "Add events hero + client EventList with Load More and richer card
 
 For EACH event: (a) download its image with curl from the base Wix media URL to `public/images/events/<slug>.<ext>`; (b) WebFetch the Details URL with the prompt *"Extract this event's full description/body as clean markdown (paragraphs, agenda, speakers, what to expect). EXCLUDE site nav, header, footer, ticket widgets, cookie banners, and boilerplate. Return only the event's own descriptive content."*; (c) write the MDX. If a `luma.com` fetch yields little usable text, write a one-paragraph body from the title + location and note it in the report.
 
-Frontmatter template (YAML — plain apostrophes, double-quoted strings):
+Frontmatter template (YAML, plain apostrophes, double-quoted strings):
 
 ```
 ---
@@ -528,7 +528,7 @@ If a download produces a zero-byte or error file, delete it and omit the `image`
 - [ ] **Step 3:** Fetch + write MDX for events 4–5.
 - [ ] **Step 4: Verify**
 
-Run: `ls content/events/*.mdx | wc -l` — expect **7** (5 new + 2 existing Mentors Mixer). Confirm each new file has valid frontmatter + a body.
+Run: `ls content/events/*.mdx | wc -l`, expect **7** (5 new + 2 existing Mentors Mixer). Confirm each new file has valid frontmatter + a body.
 
 - [ ] **Step 5: Commit**
 
@@ -568,7 +568,7 @@ Expected: clean.
 
 - [ ] **Step 3: Full build**
 
-Stop any running dev server first (`taskkill //F //IM node.exe` — ignore "not found"), then `rm -rf .next`, then:
+Stop any running dev server first (`taskkill //F //IM node.exe`, ignore "not found"), then `rm -rf .next`, then:
 Run: `npx next build`
 Expected: compiles; route list includes `/events` and `/events/[slug]` enumerating all 7 slugs; no `react/no-unescaped-entities` or MDX parse errors.
 
@@ -583,9 +583,9 @@ git commit -m "Show event date-time range on detail page; fix RSVP/Details label
 
 ## Final verification (after all tasks)
 
-- [ ] `npx vitest run` — all suites pass (including `event-format.test.ts`).
-- [ ] `npx tsc --noEmit` — clean.
-- [ ] `npx next build` — compiles; `/events` + all `/events/[slug]` routes build.
+- [ ] `npx vitest run`, all suites pass (including `event-format.test.ts`).
+- [ ] `npx tsc --noEmit`, clean.
+- [ ] `npx next build`, compiles; `/events` + all `/events/[slug]` routes build.
 - [ ] `ls content/events/*.mdx | wc -l` → 7.
 - [ ] Manual (dev server): `/events` shows the hero image + verbatim intro; Upcoming lists the 2026 events with date-time/location/"RSVP Closed"/More info/Details; Past lists the Mentors Mixer events; Load More appears only when a section exceeds 6; the Mentors Mixer callout remains.
 - [ ] Restart the dev server for QA.

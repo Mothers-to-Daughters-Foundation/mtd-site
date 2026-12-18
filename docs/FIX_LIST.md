@@ -44,8 +44,8 @@ Reproduced against the API as a signed-in user:
 
 | Request | Result |
 | --- | --- |
-| `conversation_members` | `500` — `infinite recursion detected in policy for relation "conversation_members"` |
-| `messages` | `500` — same recursion, because that policy reads `conversation_members` |
+| `conversation_members` | `500`, `infinite recursion detected in policy for relation "conversation_members"` |
+| `messages` | `500`, same recursion, because that policy reads `conversation_members` |
 | `conversations` | `200` |
 
 `src/app/dashboard/messages/page.tsx` calls `getMyConversations()` in `src/lib/models/messages.ts`, which selects `conversation_members` first and throws. `src/app/dashboard/messages/messagesclient.tsx` also reads `conversation_members` and `messages` directly from the browser.

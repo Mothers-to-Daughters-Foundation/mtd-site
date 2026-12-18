@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 
 /**
  * Creates a Supabase client with the service role key.
- * This client bypasses Row Level Security — use only in trusted server-side code.
+ * This client bypasses Row Level Security, use only in trusted server-side code.
  */
 export function createAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

@@ -3,12 +3,17 @@ import styles from './TierCard.module.css';
 import { appHref } from '@/lib/appUrl';
 import TierArt, { type TierTheme } from './TierArt';
 import themes from './TierArt.module.css';
+import { formatPrice } from '@/lib/plan-eligibility';
 
 interface TierCardProps {
   id: string;
   name: string;
   description: string;
+  /** Cents. 0 when not offered. */
   pricePerMonth: number;
+  pricePerYear?: number;
+  /** e.g. "Mentee · Ages 18 to 29" */
+  audienceLabel?: string | null;
   features: string[];
   isDefault?: boolean;
   theme?: TierTheme;
@@ -19,6 +24,8 @@ export default function TierCard({
   name,
   description,
   pricePerMonth,
+  pricePerYear = 0,
+  audienceLabel,
   features,
   isDefault,
   theme = 'flight',
@@ -27,11 +34,24 @@ export default function TierCard({
     <div className={`${styles.card} ${themes[theme]} ${isDefault ? styles.cardFeatured : ''}`}>
       {isDefault && <div className={styles.featuredBadge}>Most Popular</div>}
       <TierArt theme={theme} className={themes.art} />
+      {audienceLabel && <div className={styles.audience}>{audienceLabel}</div>}
       <div className={styles.name}>{name}</div>
-      <div className={styles.price}>
-        ${(pricePerMonth / 100).toFixed(2)}
-        <span className={styles.period}>/mo</span>
-      </div>
+      {pricePerYear > 0 ? (
+        <div className={styles.price}>
+          {formatPrice(pricePerYear)}
+          <span className={styles.period}>/year</span>
+        </div>
+      ) : (
+        <div className={styles.price}>
+          {pricePerMonth > 0 ? formatPrice(pricePerMonth) : 'Free'}
+          {pricePerMonth > 0 && <span className={styles.period}>/month</span>}
+        </div>
+      )}
+      {pricePerYear > 0 && (
+        <div className={styles.alt}>
+          {pricePerMonth > 0 ? `or ${formatPrice(pricePerMonth)}/month` : 'Annual only'}
+        </div>
+      )}
       {description && <p className={styles.description}>{description}</p>}
       {features.length > 0 && (
         <ul className={styles.features}>

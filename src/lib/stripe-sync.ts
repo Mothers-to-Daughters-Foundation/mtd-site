@@ -73,9 +73,11 @@ export async function syncStripeSubscription(
       }
     }
 
+    const interval = sub.items.data[0]?.price?.recurring?.interval;
     const result = await activateSubscription({
       userId,
       planId,
+      billingCycle: interval === "year" ? "yearly" : "monthly",
       expiresAt: paidThrough(sub) ?? undefined,
       autoRenew: !sub.cancel_at_period_end && !sub.cancel_at,
       stripeSubscriptionId: sub.id,

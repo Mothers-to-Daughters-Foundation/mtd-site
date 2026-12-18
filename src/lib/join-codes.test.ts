@@ -4,6 +4,7 @@ import { generateJoinCode, joinCodeStatus, normalizeJoinCode, type JoinCode } fr
 const base: JoinCode = {
   id: '1',
   code: 'ABCD-EFGH',
+  role: 'mentee',
   label: null,
   max_uses: null,
   uses: 0,

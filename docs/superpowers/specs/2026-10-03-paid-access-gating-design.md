@@ -1,12 +1,12 @@
-# Paid-Access Gating — Design
+# Paid-Access Gating, Design
 
 **Date:** 2026-10-03
 **Status:** Approved (pending spec review)
-**Roadmap item:** Launch — "Expired mentee subscriptions block mentor chat, resources, and sessions."
+**Roadmap item:** Launch, "Expired mentee subscriptions block mentor chat, resources, and sessions."
 
 ## Goal
 
-Restrict three mentee features — **mentor chat, resources, and sessions** — to mentees
+Restrict three mentee features, **mentor chat, resources, and sessions**, to mentees
 on an active **paid** subscription. Everyone else (no subscription, Free tier, expired,
 cancelled, paused) sees an inline "upgrade to unlock" panel instead of the content, and
 the backing APIs refuse the action. Mentors and admins are never gated.
@@ -60,12 +60,12 @@ instead of the real content:
 
 ### 4. Gated APIs (server-enforced)
 
-- `POST /api/messages` — 403 when the sender is a blocked mentee.
-- `GET /api/resources/[id]/download` — a blocked mentee gets 403 for **any** download
+- `POST /api/messages`, 403 when the sender is a blocked mentee.
+- `GET /api/resources/[id]/download`, a blocked mentee gets 403 for **any** download
   (the resources feature is gated as a whole). Admins, mentors, and the uploader are
   unaffected. The existing `canAccess` visibility check stays; the paid-gate is applied
   first, only for the `mentee` role.
-- **New** `GET /api/me/access` — returns `{ hasAccess, reason }` for the signed-in user
+- **New** `GET /api/me/access`, returns `{ hasAccess, reason }` for the signed-in user
   (used by the chat dock).
 
 ### 5. Chat dock (`src/components/chat/ChatDock.tsx`)
@@ -87,7 +87,7 @@ send/download API ─► getMenteeAccess(userId) ─► 403 if blocked
 
 - Access lookup error → fail-closed (deny) + locked state (never a crash/500).
 - APIs return 403 (not 500) for blocked mentees, with `{ error: 'Upgrade required' }`.
-- Gated pages never throw on a blocked user — they render the locked panel.
+- Gated pages never throw on a blocked user, they render the locked panel.
 
 ## Testing
 
@@ -102,7 +102,7 @@ send/download API ─► getMenteeAccess(userId) ─► 403 if blocked
 
 ## Out of scope (YAGNI)
 
-- Changing how subscriptions are created (Stripe/Zeffy flows) — separate roadmap item.
+- Changing how subscriptions are created (Stripe/Zeffy flows), separate roadmap item.
 - Gating any feature beyond chat/resources/sessions.
-- Grace periods / dunning emails on expiry — post-launch.
+- Grace periods / dunning emails on expiry, post-launch.
 - Mentor-side gating (mentors are never gated).

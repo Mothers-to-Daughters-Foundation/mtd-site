@@ -1,3 +1,5 @@
+import { isPaidPlan } from './plan-eligibility';
+
 export type MenteeAccessReason =
   | 'ok'
   | 'no_subscription'
@@ -13,11 +15,14 @@ export type AccessSubscription = {
   expires_at: string | null;
 } | null;
 
-export type AccessPlan = { monthly_price: number | string } | null;
+export type AccessPlan = {
+  monthly_price: number | string;
+  yearly_price?: number | string | null;
+} | null;
 
 /**
  * Decide whether a user may use the paid-gated features (mentor chat,
- * resources, sessions). Pure — no I/O. See the design spec for the rule.
+ * resources, sessions). Pure, no I/O. See the design spec for the rule.
  */
 export function evaluateMenteeAccess(
   role: string,
@@ -46,8 +51,8 @@ export function evaluateMenteeAccess(
   ) {
     return { hasAccess: false, reason: 'expired' };
   }
-  const price = Number(plan?.monthly_price ?? 0);
-  if (!(price > 0)) {
+  // Annual-only plans have no monthly price, so either price counts.
+  if (!isPaidPlan(plan)) {
     return { hasAccess: false, reason: 'free_tier' };
   }
   if (subscription.status === 'active' || subscription.status === 'trial') {

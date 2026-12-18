@@ -26,7 +26,7 @@ export async function GET() {
         .order('created_at', { ascending: true }),
       admin
         .from('user_profiles')
-        .select(`id, full_name, role, business_experience, max_mentees, about_me, ${MATCH_PROFILE_COLUMNS}`)
+        .select(`id, full_name, role, business_experience, max_mentees, about_me, available_for_matching, ${MATCH_PROFILE_COLUMNS}`)
         .in('role', ['mentor', 'mentee'])
         .returns<
           (MatchProfileRow & {
@@ -35,6 +35,7 @@ export async function GET() {
             role: string;
             business_experience: string | null;
             max_mentees: number | null;
+            available_for_matching: boolean | null;
           })[]
         >(),
       getActiveMenteeCounts(admin),
@@ -67,7 +68,7 @@ export async function GET() {
 
     // Every mentor, for the "assign someone else" picker, with current load.
     const mentors = (profiles ?? [])
-      .filter((p) => p.role === 'mentor')
+      .filter((p) => p.role === 'mentor' && p.available_for_matching !== false)
       .map((p) => ({
         id: p.id,
         name: p.full_name ?? 'Unnamed Mentor',

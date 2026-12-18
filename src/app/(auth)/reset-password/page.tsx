@@ -75,7 +75,7 @@ export default function ResetPasswordPage() {
     <>
       <div className={styles.header}>
         <Link href="/" className={styles.logoLink}>
-          MTD
+          M2D
         </Link>
         <h1 className={styles.title}>Choose a new password</h1>
       </div>

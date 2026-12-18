@@ -53,7 +53,7 @@ export default function LoginPage() {
     <>
       <div className={styles.header}>
         <Link href="/" className={styles.logoLink}>
-          MTD
+          M2D
         </Link>
         <h1 className={styles.title}>Welcome back</h1>
         <p className={styles.subtitle}>Sign in to your account</p>

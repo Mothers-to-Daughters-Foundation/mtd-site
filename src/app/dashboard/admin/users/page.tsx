@@ -41,7 +41,7 @@ export default async function AdminUsersPage() {
   }
 
   const admin = createAdminClient();
-  const [users, plans, deactivated, currentSubs] = await Promise.all([
+  const [users, plans, deactivated, currentSubs, legacy] = await Promise.all([
     getAllUsers(),
     getAllPlans(),
     // Empty until migration 0017 adds the column; the query just errors.
@@ -63,6 +63,13 @@ export default async function AdminUsersPage() {
             ])
           )
       ),
+    // Mentors switched off for matching (legacy members). Needs migration 0019.
+    admin
+      .from("user_profiles")
+      .select("id")
+      .eq("role", "mentor")
+      .eq("available_for_matching", false)
+      .then(({ data }) => new Set((data ?? []).map((r) => r.id as string))),
   ]);
 
   const serializedUsers = users.map((u) => ({
@@ -75,6 +82,8 @@ export default async function AdminUsersPage() {
     role: u.role,
 
     deactivated: deactivated.has(u.id),
+
+    availableForMatching: !legacy.has(u.id),
 
     createdAt: u.created_at,
 

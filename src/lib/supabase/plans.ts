@@ -20,6 +20,11 @@ export interface Plan {
 
   zeffy_url: string | null;
 
+  /** 'mentee', 'mentor', or null for anyone. */
+  audience: "mentee" | "mentor" | null;
+  min_age: number | null;
+  max_age: number | null;
+
   created_at: string;
   updated_at: string;
 }
@@ -87,6 +92,10 @@ export async function updatePlan(
     pricePerMonth: number;
     isActive: boolean;
     maxMentees: number;
+    pricePerYear: number;
+    audience: "mentee" | "mentor" | null;
+    minAge: number | null;
+    maxAge: number | null;
   }>
 ) {
   const supabase = await createClient();
@@ -110,6 +119,13 @@ export async function updatePlan(
 
   if (updates.maxMentees !== undefined)
     dbUpdates.mentor_limit = updates.maxMentees;
+
+  if (updates.pricePerYear !== undefined)
+    dbUpdates.yearly_price = updates.pricePerYear || null;
+
+  if (updates.audience !== undefined) dbUpdates.audience = updates.audience;
+  if (updates.minAge !== undefined) dbUpdates.min_age = updates.minAge;
+  if (updates.maxAge !== undefined) dbUpdates.max_age = updates.maxAge;
 
   const { data, error } = await supabase
     .from("plans")

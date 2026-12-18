@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Automatically pair paid-active mentees with the best-fitting mentor (deterministic then soft scoring, load-balanced), creating an active mentorship — runnable from an admin button now and from the Stripe webhook later — with admin reassign.
+**Goal:** Automatically pair paid-active mentees with the best-fitting mentor (deterministic then soft scoring, load-balanced), creating an active mentorship, runnable from an admin button now and from the Stripe webhook later, with admin reassign.
 
 **Architecture:** A pure, unit-tested scoring engine ranks mentors for a mentee. A fail-safe service (`autoMatchMentee`) checks role + paid access + existing mentorship, ranks candidates via the service role, and creates the mentorship. An admin route runs it across all mentees; the Stripe webhook runs it per subscriber; the admin matches page gains a "Run auto-match" button and a reassign control. Mentors set structured career areas on their profile.
 
@@ -10,7 +10,7 @@
 
 ## Global Constraints
 
-- Next.js App Router, TypeScript strict — match existing file/CSS-module style.
+- Next.js App Router, TypeScript strict, match existing file/CSS-module style.
 - New column: `career_areas text[]` on `public.user_profiles`. Matches are rows in the existing `mentorships` table (`mentor_id, mentee_id, status`).
 - Eligibility (verbatim): auto-match only a user whose `role === 'mentee'`, who is paid-active (`getMenteeAccess(menteeId).hasAccess === true`), and who has no `status='active'` mentorship. Never force a zero-overlap pairing.
 - Scoring: **deterministic** = size of exact (case-insensitive, trimmed) intersection of `mentee.interests` and `mentor.career_areas`; **soft** (only when deterministic is 0) = count of shared word-tokens across `mentee.interests + careerGoals` vs `mentor.career_areas + expertise`; else **none**. Rank: kind (deterministic > soft > none), then score desc, then `activeMenteeCount` asc.
@@ -22,7 +22,7 @@
 
 ---
 
-### Task 1: DB migration — mentor career_areas
+### Task 1: DB migration, mentor career_areas
 
 **Files:**
 - Create: `supabase/migrations/0009_mentor_career_areas.sql`
@@ -50,7 +50,7 @@ Run:
 ```bash
 node scripts/apply-sql.mjs "select column_name, data_type from information_schema.columns where table_schema='public' and table_name='user_profiles' and column_name='career_areas'"
 ```
-Expected: one row — `career_areas` (ARRAY).
+Expected: one row, `career_areas` (ARRAY).
 
 - [ ] **Step 4: Commit**
 
@@ -146,7 +146,7 @@ describe('rankMentors', () => {
 - [ ] **Step 2: Run the test to verify it fails**
 
 Run: `npx vitest run src/lib/matching.test.ts`
-Expected: FAIL — cannot resolve `./matching`.
+Expected: FAIL, cannot resolve `./matching`.
 
 - [ ] **Step 3: Write the engine**
 
@@ -349,7 +349,7 @@ git commit -m "Add autoMatchMentee service (role + paid + match, fail-safe)"
 
 ---
 
-### Task 4: Admin matching API — run-all route + reassign
+### Task 4: Admin matching API, run-all route + reassign
 
 **Files:**
 - Create: `src/app/api/admin/matches/auto/route.ts`
@@ -419,7 +419,7 @@ const reassignSchema = z.object({
   mentor_id: z.string().uuid(),
 });
 ```
-Then at the TOP of the existing `PATCH` handler's body — after the admin check and after `const body = await req.json();`, before it parses `updateMatchSchema` — insert a reassign branch:
+Then at the TOP of the existing `PATCH` handler's body, after the admin check and after `const body = await req.json();`, before it parses `updateMatchSchema`, insert a reassign branch:
 ```ts
     const reassign = reassignSchema.safeParse(body);
     if (reassign.success) {
@@ -561,13 +561,13 @@ git commit -m "Let mentors set structured career areas on their profile"
 
 ---
 
-### Task 7: Admin matches page — run button + reassign
+### Task 7: Admin matches page, run button + reassign
 
 **Files:**
 - Modify: `src/app/dashboard/admin/matches/page.tsx`
 
 **Interfaces:**
-- Consumes: `POST /api/admin/matches/auto` → `{ summary }`; `PATCH /api/admin/matches` with `{ id, mentor_id }`; mentor list from `GET /api/admin/users` (returns `{ users: [...] }` — filter `role === 'mentor'`).
+- Consumes: `POST /api/admin/matches/auto` → `{ summary }`; `PATCH /api/admin/matches` with `{ id, mentor_id }`; mentor list from `GET /api/admin/users` (returns `{ users: [...] }`, filter `role === 'mentor'`).
 
 - [ ] **Step 1: Add the run-auto-match button + reassign control**
 
@@ -639,6 +639,6 @@ git commit -m "Verify automatic matching end to end"
 - Paid-only via `getMenteeAccess`; role guard added (`not_mentee`) → Task 3. ✓
 - Tests → Task 2 (unit) + Task 8 (build + manual). ✓
 
-**Placeholder scan:** none — every code step has concrete code; the two UI modify-tasks (6, 7) give exact imports, state, handlers, and request shapes against the existing files.
+**Placeholder scan:** none, every code step has concrete code; the two UI modify-tasks (6, 7) give exact imports, state, handlers, and request shapes against the existing files.
 
 **Type consistency:** `MenteeForMatch`/`MentorForMatch`/`MatchKind`/`MentorScore` defined in Task 2, consumed unchanged in Task 3; `autoMatchMentee(menteeId): Promise<AutoMatchResult>` with reasons `not_mentee|not_paid|already_matched|no_candidate|error` produced in Task 3, consumed by Task 4's summary keys and Task 5; `POST /api/admin/matches/auto` → `{ summary }` and `PATCH {id, mentor_id}` produced in Task 4, consumed in Task 7.

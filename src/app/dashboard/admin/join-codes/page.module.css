@@ -144,3 +144,57 @@
   flex-wrap: wrap;
   gap: var(--spacing-2);
 }
+
+.roleChoice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.roleChoice legend {
+  width: 100%;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: var(--spacing-1);
+}
+
+.roleOption {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  padding: 6px 14px;
+  border: 1.5px solid var(--brand-600);
+  border-radius: 999px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  color: var(--text-primary);
+}
+
+.roleOption input {
+  accent-color: var(--brand-700);
+  margin: 0;
+}
+
+.roleOn {
+  background: var(--accent-100);
+  border-color: var(--brand-700);
+  font-weight: 600;
+}
+
+.roleOption:focus-within {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.rolePill {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--brand-800);
+  color: #fff;
+}

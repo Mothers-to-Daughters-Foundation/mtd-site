@@ -32,7 +32,7 @@ export default function RegisterPage() {
     setErrorMessage('');
 
     if (!formData.joinCode.trim()) {
-      setErrorMessage('Enter the join code the MTD team gave you.');
+      setErrorMessage('Enter the join code the M2D team gave you.');
       return;
     }
 
@@ -90,11 +90,11 @@ export default function RegisterPage() {
     <>
       <div className={styles.header}>
         <Link href="/" className={styles.logoLink}>
-          MTD
+          M2D
         </Link>
         <h1 className={styles.title}>Create your account</h1>
         <p className={styles.subtitle}>
-          Joining is by invitation. Use the join code the MTD team sent you.
+          Joining is by invitation. Use the join code the M2D team sent you.
         </p>
       </div>
 
@@ -180,7 +180,7 @@ export default function RegisterPage() {
       </p>
 
       <p className={styles.footer}>
-        Mentoring with us? Your account is set up by the MTD team.
+        Mentors and mentees both join with a code from the M2D team.
       </p>
 
       <p className={styles.footer}>

@@ -34,6 +34,7 @@ export default async function AdminDashboardPage() {
     usersResult,
     mentorsResult,
     menteesResult,
+    legacyResult,
   ] = await Promise.all([
     getRecentAuditLogs(8),
 
@@ -48,7 +49,15 @@ export default async function AdminDashboardPage() {
       .from("user_profiles")
       .select("*", { count: "exact", head: true })
       .eq("role", "mentee"),
+
+    // Mentors switched off for matching (legacy members).
+    supabase
+      .from("user_profiles")
+      .select("*", { count: "exact", head: true })
+      .eq("role", "mentor")
+      .eq("available_for_matching", false),
   ]);
+  const legacyCount = legacyResult.error ? 0 : legacyResult.count ?? 0;
 
   const actorIds = Array.from(
     new Set(
@@ -71,7 +80,7 @@ export default async function AdminDashboardPage() {
           <h1>Admin Dashboard</h1>
 
           <p>
-            Welcome back. Here&apos;s what&apos;s happening inside MTD today.
+            Welcome back. Here&apos;s what&apos;s happening inside M2D today.
           </p>
         </div>
       </div>
@@ -85,6 +94,7 @@ export default async function AdminDashboardPage() {
         <StatCard
           title="Mentors"
           value={mentorsResult.count ?? 0}
+          note={`${(mentorsResult.count ?? 0) - legacyCount} active for matching · ${legacyCount} legacy`}
         />
 
         <StatCard
@@ -159,15 +169,19 @@ export default async function AdminDashboardPage() {
 function StatCard({
   title,
   value,
+  note,
 }: {
   title: string;
   value: number;
+  note?: string;
 }) {
   return (
     <div className={styles.card}>
       <h3>{title}</h3>
 
       <span>{value}</span>
+
+      {note && <p className={styles.cardNote}>{note}</p>}
     </div>
   );
 }
