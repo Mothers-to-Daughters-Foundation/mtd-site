@@ -5,6 +5,12 @@ import { createClient } from '@/lib/supabase/client';
 import AvatarUpload from '@/components/dashboard/AvatarUpload';
 import ChangePasswordForm from '@/components/dashboard/ChangePasswordForm';
 import styles from './page.module.css';
+import ContactFields, {
+  contactFromStored,
+  contactProblem,
+  contactToStored,
+  type ContactValues,
+} from '@/components/contact/ContactFields';
 
 export default function MenteeProfilePage() {
   const supabase = createClient();
@@ -15,7 +21,6 @@ export default function MenteeProfilePage() {
   const [formData, setFormData] = useState({
     name: '',
     bio: '',
-    phone: '',
     location: '',
   });
 
@@ -24,6 +29,7 @@ export default function MenteeProfilePage() {
   >('idle');
 
   const [error, setError] = useState('');
+  const [contact, setContact] = useState<ContactValues>(contactFromStored({}));
 
   useEffect(() => {
     async function loadProfile() {
@@ -45,10 +51,11 @@ export default function MenteeProfilePage() {
 
       setAvatarUrl(data.avatar_url ?? null);
 
+      setContact(contactFromStored(data));
+
       setFormData({
         name: data.full_name ?? '',
         bio: data.bio ?? '',
-        phone: data.phone ?? '',
         location: [data.city, data.country]
           .filter(Boolean)
           .join(', '),
@@ -74,6 +81,13 @@ export default function MenteeProfilePage() {
 
     if (!userId) return;
 
+    const contactIssue = contactProblem(contact);
+    if (contactIssue) {
+      setStatus('error');
+      setError(contactIssue);
+      return;
+    }
+
     setStatus('saving');
     setError('');
 
@@ -87,7 +101,7 @@ export default function MenteeProfilePage() {
         .update({
           full_name: formData.name,
           bio: formData.bio,
-          phone: formData.phone,
+          ...contactToStored(contact),
           city: city || null,
           country: country || null,
         })
@@ -160,18 +174,6 @@ export default function MenteeProfilePage() {
 
         <div className={styles.row}>
           <div className={styles.field}>
-            <label htmlFor="phone">Phone</label>
-
-            <input
-              id="phone"
-              name="phone"
-              type="tel"
-              value={formData.phone}
-              onChange={handleChange}
-            />
-          </div>
-
-          <div className={styles.field}>
             <label htmlFor="location">Location</label>
 
             <input
@@ -184,6 +186,8 @@ export default function MenteeProfilePage() {
             />
           </div>
         </div>
+
+        <ContactFields value={contact} onChange={setContact} />
 
         {status === 'error' && (
           <div

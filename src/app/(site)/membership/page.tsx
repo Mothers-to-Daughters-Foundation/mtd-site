@@ -1,7 +1,6 @@
 import { getPublicPlans, type Plan } from '@/lib/supabase/plans';
 import TierCard from '@/components/membership/TierCard';
 import { priceRank, tierTheme } from '@/components/membership/TierArt';
-import { ageRangeLabel } from '@/lib/plan-eligibility';
 import styles from './page.module.css';
 
 export const metadata = {
@@ -52,7 +51,6 @@ export default async function MembershipPage() {
               description={tier.description ?? ''}
               pricePerMonth={Number(tier.monthly_price) || 0}
               pricePerYear={Number(tier.yearly_price) || 0}
-              audienceLabel={audienceLabel(tier)}
               theme={tierTheme(
                 priceRank(yearCost(tier), activeTiers.map(yearCost)),
               )}
@@ -85,12 +83,6 @@ function sortPlans(plans: Plan[]): Plan[] {
   return [...plans].sort(
     (a, b) => group(a) - group(b) || (a.min_age ?? 0) - (b.min_age ?? 0) || yearCost(a) - yearCost(b)
   );
-}
-
-function audienceLabel(plan: Plan): string | null {
-  const who = plan.audience === 'mentor' ? 'Mentor' : plan.audience === 'mentee' ? 'Mentee' : null;
-  const ages = ageRangeLabel(plan);
-  return [who, ages].filter(Boolean).join(' · ') || null;
 }
 
 function planFeatures(plan: Plan): string[] {

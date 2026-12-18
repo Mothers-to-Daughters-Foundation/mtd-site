@@ -631,7 +631,6 @@ export default function OnboardingForm({
                       <span className={styles.key} aria-hidden="true">
                         {LETTERS[i]}
                       </span>
-                      {p.ageLabel && <span className={styles.planAge}>{p.ageLabel}</span>}
                       <span className={styles.planName}>{p.name}</span>
                       <span className={styles.planPrice}>
                         {p.pricePerYear > 0

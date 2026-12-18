@@ -6,6 +6,9 @@ import { createClient } from "@/lib/supabase/server";
 
 import { getMentorshipsByMentor } from "@/lib/supabase/mentorships";
 import { getUserById } from "@/lib/supabase/users";
+import { getContactDetails } from "@/lib/supabase/contacts";
+import { SUPPORT_EMAIL } from "@/lib/contact";
+import ContactDetailsList from "@/components/contact/ContactDetailsList";
 
 import styles from "./page.module.css";
 
@@ -46,19 +49,26 @@ export default async function MentorMenteesPage() {
     }))
   );
 
+  // Contact details are shared only while a mentorship is active.
+  const contacts = await getContactDetails(
+    mentorships.filter((m) => m.status === "active").map((m) => m.mentee_id)
+  );
+
   return (
     <div>
       <div className={styles.header}>
         <h1 className={styles.title}>My Mentees</h1>
 
         <p className={styles.subtitle}>
-          {mentees.length} total mentee(s)
+          {mentees.length === 1 ? "1 mentee" : `${mentees.length} mentees`}. Reach out
+          to them directly; questions for the M2D team go to{" "}
+          <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.
         </p>
       </div>
 
       {mentees.length === 0 ? (
         <div className={styles.empty}>
-          No mentees assigned yet.
+          No mentees assigned yet. The M2D team will email you when you&apos;re matched.
         </div>
       ) : (
         <div className={styles.list}>
@@ -81,9 +91,16 @@ export default async function MentorMenteesPage() {
                     {mentee.full_name}
                   </div>
 
-                  <div className={styles.email}>
-                    {mentee.email}
-                  </div>
+                  {contacts.get(mentee.id) ? (
+                    <div className={styles.contact}>
+                      <ContactDetailsList
+                        contact={contacts.get(mentee.id)!}
+                        firstName={(mentee.full_name ?? "").split(" ")[0]}
+                      />
+                    </div>
+                  ) : (
+                    <div className={styles.email}>{mentee.email}</div>
+                  )}
 
                   {mentee.bio && (
                     <div className={styles.bio}>
@@ -91,15 +108,8 @@ export default async function MentorMenteesPage() {
                     </div>
                   )}
 
-                  {mentee.phone && (
-                    <div className={styles.detail}>
-                      📞 {mentee.phone}
-                    </div>
-                  )}
-
                   {(mentee.city || mentee.country) && (
                     <div className={styles.detail}>
-                      📍{" "}
                       {[mentee.city, mentee.country]
                         .filter(Boolean)
                         .join(", ")}

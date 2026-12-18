@@ -51,7 +51,7 @@ export default function MenteeAvailabilityClient({
     return (
       <div className={styles.page}>
         <h1>Availability</h1>
-        <p>You do not have an assigned mentor yet.</p>
+        <p>You don&apos;t have an assigned mentor yet. The M2D team will email you with details. Questions? Email connect@motherstodaughters.org.</p>
       </div>
     );
   }

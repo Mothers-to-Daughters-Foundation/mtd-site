@@ -29,12 +29,12 @@ NEXT_PUBLIC_ZEFFY_URL=https://...
 # Site URL (for sitemap)
 NEXT_PUBLIC_SITE_URL=https://yourdomain.com
 
-# Authentication & Database — Supabase
+# Authentication & Database: Supabase
 # Get these from https://app.supabase.com → your project → Settings → API
 NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 
-# Service role key — NEVER expose this in the browser.
+# Service role key: NEVER expose this in the browser.
 # Used server-side only (user registration, admin operations).
 # Get it from Settings → API → service_role key (keep it secret).
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
@@ -52,9 +52,9 @@ This creates:
 
 | Role   | Email              | Password    |
 |--------|--------------------|-------------|
-| Mentee | test@mtd.org       | Test1234!   |
-| Mentor | mentor@mtd.org     | Test1234!   |
-| Admin  | admin@mtd.org      | Admin1234!  |
+| Mentee | test@m2d.test       | Test1234!   |
+| Mentor | mentor@m2d.test     | Test1234!   |
+| Admin  | admin@m2d.test      | Admin1234!  |
 
 > ⚠️ Change these passwords immediately after first login in production.
 

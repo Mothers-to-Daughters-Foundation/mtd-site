@@ -122,3 +122,7 @@
   text-align: center;
   color: var(--text-secondary);
 }
+
+.contact {
+  margin: var(--spacing-2) 0;
+}

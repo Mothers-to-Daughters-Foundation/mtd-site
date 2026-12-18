@@ -299,7 +299,7 @@
 
 .nav {
   position: fixed;
-  right: calc(var(--spacing-4) + 72px); /* clear the feedback button */
+  right: calc(var(--spacing-4) + 170px); /* clear the Contact us button */
   bottom: var(--spacing-4);
   display: flex;
   border-radius: var(--radius-md);

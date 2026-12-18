@@ -10,6 +10,12 @@ import MatchProfileFields, {
   type MentorMatchAnswers,
 } from '@/components/dashboard/MatchProfileFields';
 import styles from './page.module.css';
+import ContactFields, {
+  contactFromStored,
+  contactProblem,
+  contactToStored,
+  type ContactValues,
+} from '@/components/contact/ContactFields';
 
 export default function MentorProfilePage() {
   const supabase = createClient();
@@ -20,7 +26,6 @@ export default function MentorProfilePage() {
   const [formData, setFormData] = useState({
     name: '',
     bio: '',
-    phone: '',
     location: '',
     expertise: '',
     availability: '',
@@ -34,6 +39,7 @@ export default function MentorProfilePage() {
   >('idle');
 
   const [error, setError] = useState('');
+  const [contact, setContact] = useState<ContactValues>(contactFromStored({}));
   const [availableForMatching, setAvailableForMatching] = useState(true);
   const [matchingNote, setMatchingNote] = useState('');
 
@@ -66,10 +72,11 @@ export default function MentorProfilePage() {
         opportunityValues: data.opportunity_values ?? [],
       });
 
+      setContact(contactFromStored(data));
+
       setFormData({
         name: data.full_name ?? '',
         bio: data.bio ?? '',
-        phone: data.phone ?? '',
         location: [data.city, data.country]
           .filter(Boolean)
           .join(', '),
@@ -99,6 +106,13 @@ export default function MentorProfilePage() {
 
     if (!userId) return;
 
+    const contactIssue = contactProblem(contact);
+    if (contactIssue) {
+      setStatus('error');
+      setError(contactIssue);
+      return;
+    }
+
     setStatus('saving');
     setError('');
 
@@ -112,7 +126,7 @@ export default function MentorProfilePage() {
         .update({
           full_name: formData.name,
           bio: formData.bio,
-          phone: formData.phone,
+          ...contactToStored(contact),
           city: city || null,
           country: country || null,
           expertise: formData.expertise,
@@ -235,18 +249,6 @@ export default function MentorProfilePage() {
 
         <div className={styles.row}>
           <div className={styles.field}>
-            <label htmlFor="phone">Phone</label>
-
-            <input
-              id="phone"
-              name="phone"
-              type="tel"
-              value={formData.phone}
-              onChange={handleChange}
-            />
-          </div>
-
-          <div className={styles.field}>
             <label htmlFor="location">Location</label>
 
             <input
@@ -259,6 +261,8 @@ export default function MentorProfilePage() {
             />
           </div>
         </div>
+
+        <ContactFields value={contact} onChange={setContact} />
 
         <div className={styles.field}>
           <label htmlFor="expertise">

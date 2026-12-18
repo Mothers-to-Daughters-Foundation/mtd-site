@@ -345,7 +345,6 @@ export default function MenteeSubscriptionPage() {
               <div className={styles.tierArtWrap}>
                 <TierArt theme={theme} className={themes.art} />
               </div>
-              {tier.ageLabel && <div className={styles.tierAge}>{tier.ageLabel}</div>}
               <div className={styles.tierName}>{tier.name}</div>
               {tier.pricePerYear > 0 ? (
                 <div className={styles.tierPrice}>

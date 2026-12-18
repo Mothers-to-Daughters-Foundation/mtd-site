@@ -580,7 +580,7 @@ Expected: "Compiled successfully" and all pages generated. Restart `npm run dev`
 
 - [ ] **Step 4: Manual gating check against the live DB**
 
-Pick a test mentee (e.g. `mentor@mtd.org` is a mentor; use a mentee account). Using the Supabase Management API script pattern already in `scripts/`, toggle their current subscription to exercise each state, and confirm:
+Pick a test mentee (e.g. `mentor@m2d.test` is a mentor; use a mentee account). Using the Supabase Management API script pattern already in `scripts/`, toggle their current subscription to exercise each state, and confirm:
   - No/Free/expired/cancelled subscription → `/dashboard/messages`, `/dashboard/mentee/resources`, `/dashboard/mentee/sessions` show the LockedFeature panel; the chat-dock launcher shows a lock; `POST /api/messages` and the download route return 403.
   - Active Growth/Premium subscription → all three pages load normally; dock works; APIs succeed.
   - A mentor/admin account → never gated anywhere.

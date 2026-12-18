@@ -1,0 +1,43 @@
+.list {
+  display: grid;
+  gap: var(--spacing-2);
+  margin: 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr);
+  gap: var(--spacing-2);
+  align-items: baseline;
+}
+
+.label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+
+.value {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.value a {
+  color: var(--brand-700);
+  font-weight: 600;
+  text-underline-offset: 2px;
+}
+
+.value a:focus-visible {
+  outline: 2px solid var(--brand-700);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.note {
+  margin: var(--spacing-2) 0 0;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}

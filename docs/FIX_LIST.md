@@ -50,7 +50,7 @@ Reproduced against the API as a signed-in user:
 
 `src/app/dashboard/messages/page.tsx` calls `getMyConversations()` in `src/lib/models/messages.ts`, which selects `conversation_members` first and throws. `src/app/dashboard/messages/messagesclient.tsx` also reads `conversation_members` and `messages` directly from the browser.
 
-The rows are readable with the service role. This is the row-level security policy, not missing tables. No policy SQL for these tables is in the repo. Test mentor `mentor@mtd.org` has no conversation membership, but the page still crashes on the policy before it can show an empty list.
+The rows are readable with the service role. This is the row-level security policy, not missing tables. No policy SQL for these tables is in the repo. Test mentor `mentor@m2d.test` has no conversation membership, but the page still crashes on the policy before it can show an empty list.
 
 **Fix**
 

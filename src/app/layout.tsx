@@ -5,6 +5,8 @@ import './globals.css';
 import Analytics from '@/components/Analytics';
 import AppProvider from '@/components/providers/AppProvider';
 import ChatDock from '@/components/chat/ChatDock';
+import ContactButton from '@/components/contact/ContactButton';
+import { FEATURES } from '@/lib/features';
 
 const SITE_DESCRIPTION =
   'Mothers to Daughters is a 501(c)(3) nonprofit connecting women across generations through mentorship, bridging the generational gap and empowering young women to lead.';
@@ -60,7 +62,8 @@ export default function RootLayout({
         <Analytics />
     </Suspense>
     {children}
-    <ChatDock />
+    {/* Messaging is switched off; the contact button takes its place. */}
+    {FEATURES.messaging ? <ChatDock /> : <ContactButton />}
     <VercelAnalytics />
 </AppProvider>
       </body>
