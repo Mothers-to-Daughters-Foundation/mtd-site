@@ -48,7 +48,7 @@ export default function DashboardLayout({
 
       // Free access ends with the join code. Past that date with no
       // membership, the server deactivates the account and we sign out.
-      const access = await fetch("/api/me/access")
+      const access = await fetch("/api/me/free-access")
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null);
       if (access?.kind === "expired") {
