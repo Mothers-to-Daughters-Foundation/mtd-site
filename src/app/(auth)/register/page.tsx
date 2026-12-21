@@ -2,19 +2,17 @@
 
 import { useEffect, useState, FormEvent } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { signIn } from '@/lib/supabase/auth';
+import { sendMagicLink } from '@/lib/supabase/auth';
+import { SUPPORT_EMAIL } from '@/lib/contact';
 import styles from './page.module.css';
 
 export default function RegisterPage() {
-  const router = useRouter();
   const [formData, setFormData] = useState({
     joinCode: '',
     email: '',
-    password: '',
-    confirmPassword: '',
   });
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
+  const [linkFailed, setLinkFailed] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
   // Invite links look like /register?code=ABCD-EFGH; fill the code in for them.
@@ -36,16 +34,6 @@ export default function RegisterPage() {
       return;
     }
 
-    if (formData.password !== formData.confirmPassword) {
-      setErrorMessage('Passwords do not match.');
-      return;
-    }
-
-    if (formData.password.length < 8) {
-      setErrorMessage('Password must be at least 8 characters.');
-      return;
-    }
-
     setStatus('submitting');
 
     try {
@@ -54,8 +42,7 @@ export default function RegisterPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           joinCode: formData.joinCode,
-          email: formData.email,
-          password: formData.password,
+          email: formData.email.trim(),
         }),
       });
 
@@ -67,10 +54,10 @@ export default function RegisterPage() {
         return;
       }
 
+      // No passwords: email a sign-in link that opens onboarding.
+      const { error: linkError } = await sendMagicLink(formData.email, '/dashboard/onboarding');
+      setLinkFailed(Boolean(linkError));
       setStatus('success');
-      // Sign straight in and continue to onboarding (name, age, and profile).
-      const { error: signInError } = await signIn(formData.email, formData.password);
-      router.push(signInError ? '/login' : '/dashboard/onboarding');
     } catch {
       setStatus('error');
       setErrorMessage('An unexpected error occurred. Please try again.');
@@ -80,8 +67,26 @@ export default function RegisterPage() {
   if (status === 'success') {
     return (
       <div className={styles.successMessage}>
-        <h2>Account created!</h2>
-        <p>Let&apos;s set up your profile…</p>
+        <h2>Account created! Check your email</h2>
+        {linkFailed ? (
+          <p>
+            We could not send your sign-in link just now. Go to{' '}
+            <Link href="/login" className={styles.link}>
+              Sign in
+            </Link>{' '}
+            in a minute and enter <strong>{formData.email.trim()}</strong> to get one.
+          </p>
+        ) : (
+          <p>
+            We sent a sign-in link to <strong>{formData.email.trim()}</strong>. Open it to set up
+            your profile. No email after a few minutes? Check your spam folder,
+            or email{' '}
+            <a href={`mailto:${SUPPORT_EMAIL}`} className={styles.link}>
+              {SUPPORT_EMAIL}
+            </a>
+            .
+          </p>
+        )}
       </div>
     );
   }
@@ -127,34 +132,9 @@ export default function RegisterPage() {
             autoComplete="email"
             placeholder="you@example.com"
           />
-        </div>
-
-        <div className={styles.field}>
-          <label htmlFor="password">Password</label>
-          <input
-            type="password"
-            id="password"
-            name="password"
-            value={formData.password}
-            onChange={handleChange}
-            required
-            autoComplete="new-password"
-            placeholder="At least 8 characters"
-          />
-        </div>
-
-        <div className={styles.field}>
-          <label htmlFor="confirmPassword">Confirm password</label>
-          <input
-            type="password"
-            id="confirmPassword"
-            name="confirmPassword"
-            value={formData.confirmPassword}
-            onChange={handleChange}
-            required
-            autoComplete="new-password"
-            placeholder="••••••••"
-          />
+          <p className={styles.hint}>
+            You will sign in with a link sent to this email. There is no password to remember.
+          </p>
         </div>
 
         {(status === 'error' || errorMessage) && (

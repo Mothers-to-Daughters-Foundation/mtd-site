@@ -19,7 +19,6 @@ import { z } from "zod";
 const createMentorSchema = z.object({
   name: z.string().trim().min(2, "Name must be at least 2 characters"),
   email: z.string().trim().email("Invalid email address"),
-  password: z.string().min(8, "Temporary password must be at least 8 characters"),
   careerAreas: z.array(z.enum(INTEREST_CATEGORIES)).default([]),
   motivations: z.array(z.enum(optionValues(MOTIVATION_OPTIONS))).default([]),
   careerGoals: z.array(z.enum(optionValues(CAREER_GOAL_OPTIONS))).default([]),
@@ -73,7 +72,7 @@ export async function GET(req: NextRequest) {
 
 /**
  * Create a mentor account. Mentors cannot self-register; an admin sets up the
- * login, matching profile and capacity, then shares the temporary password.
+ * login, matching profile and capacity, then tells them to sign in with an emailed link.
  */
 export async function POST(req: NextRequest) {
   const auth = await requireAdmin();
@@ -90,7 +89,6 @@ export async function POST(req: NextRequest) {
     const {
       name,
       email,
-      password,
       careerAreas,
       motivations,
       careerGoals,
@@ -104,7 +102,6 @@ export async function POST(req: NextRequest) {
     const admin = createAdminClient();
     const { data: authData, error: authError } = await admin.auth.admin.createUser({
       email,
-      password,
       email_confirm: true,
       user_metadata: { full_name: name },
     });

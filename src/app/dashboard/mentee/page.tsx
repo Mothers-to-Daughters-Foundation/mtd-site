@@ -6,6 +6,9 @@ import { getSubscriptionByUserId } from "@/lib/supabase/subscriptions";
 import { getMentorshipByMentee } from "@/lib/supabase/mentorships";
 import { getPlanById } from "@/lib/supabase/plans";
 import { isPaidPlan } from "@/lib/plan-eligibility";
+import { getContactDetails } from "@/lib/supabase/contacts";
+import { SUPPORT_EMAIL } from "@/lib/contact";
+import ContactDetailsList from "@/components/contact/ContactDetailsList";
 
 import styles from "./page.module.css";
 
@@ -34,10 +37,20 @@ export default async function MenteeDashboard() {
     getMentorshipByMentee(user.id),
   ]);
 
-  const [mentor, plan] = await Promise.all([
+  // Contact details are shared only while the mentorship is active.
+  const activeMentorId =
+    mentorship && mentorship.status === "active" ? mentorship.mentor_id : null;
+  const [mentor, plan, contacts] = await Promise.all([
     mentorship ? getUserById(mentorship.mentor_id) : null,
     subscription ? getPlanById(subscription.plan_id) : null,
+    getContactDetails(activeMentorId ? [activeMentorId] : []),
   ]);
+  const mentorContact = activeMentorId ? contacts.get(activeMentorId) : undefined;
+  const supportLink = (
+    <a href={`mailto:${SUPPORT_EMAIL}`} className={styles.activateLink}>
+      {SUPPORT_EMAIL}
+    </a>
+  );
 
   return (
     <div>
@@ -56,7 +69,7 @@ export default async function MenteeDashboard() {
 
         <div className={styles.card}>
           <div className={styles.cardLabel}>
-            Subscription
+            Membership
           </div>
 
           {subscription ? (
@@ -105,9 +118,24 @@ export default async function MenteeDashboard() {
                 {mentor.full_name}
               </div>
 
-              <div className={styles.cardMeta}>
-                {mentor.expertise}
-              </div>
+              {mentor.expertise && (
+                <div className={styles.cardMeta}>
+                  {mentor.expertise}
+                </div>
+              )}
+
+              {mentorContact && (
+                <div className={styles.contact}>
+                  <ContactDetailsList
+                    contact={mentorContact}
+                    firstName={(mentor.full_name ?? "").split(" ")[0]}
+                  />
+                  <p className={styles.cardMeta}>
+                    Reach out to set up your first conversation. Questions for the
+                    M2D team? Email {supportLink}.
+                  </p>
+                </div>
+              )}
             </>
           ) : (
             <>
@@ -115,11 +143,11 @@ export default async function MenteeDashboard() {
                 Not assigned yet
               </div>
 
-              <div className={styles.cardMeta}>
+              <p className={styles.cardMeta}>
                 {isPaidPlan(plan)
-                  ? "Thanks for sharing about yourself! We're reviewing your information and will pair you with a mentor as soon as possible."
-                  : "Mentor matching is included with paid plans."}
-              </div>
+                  ? <>You don&apos;t have an assigned mentor yet. The M2D team will email you with details once you&apos;re matched. Questions? Email {supportLink}.</>
+                  : <>Mentor matching is part of a paid membership. Questions? Email {supportLink}.</>}
+              </p>
             </>
           )}
         </div>

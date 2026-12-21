@@ -35,6 +35,8 @@ interface Subscription {
   billing_cycle?: Cycle;
   auto_renew?: boolean;
   stripe_subscription_id?: string | null;
+  /** Set when the M2D team granted this membership. */
+  granted_by?: string | null;
 }
 
 // Messages for when Stripe sends people back here.
@@ -47,6 +49,9 @@ const RETURN_MESSAGES: Record<string, { type: 'success' | 'error'; text: string 
   free: { type: 'success', text: 'You’re on the Free plan.' },
 };
 
+const formatLongDate = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+
 const isPaid = (p: { monthly_price: number; yearly_price: number | null }) =>
   Number(p.monthly_price) > 0 || Number(p.yearly_price ?? 0) > 0;
 
@@ -55,6 +60,8 @@ export default function MenteeSubscriptionPage() {
   const [sub, setSub] = useState<Subscription | null>(null);
   const [currentPlan, setCurrentPlan] = useState<CurrentPlan | null>(null);
   const [needsAge, setNeedsAge] = useState(false);
+  // When free access ends if there's no membership; null = never.
+  const [freeUntil, setFreeUntil] = useState<string | null>(null);
   const [dob, setDob] = useState('');
   const [loading, setLoading] = useState(true);
   const [actionMsg, setActionMsg] = useState('');
@@ -70,6 +77,7 @@ export default function MenteeSubscriptionPage() {
     const subJson = subRes.ok ? await subRes.json() : null;
     setTiers((plansJson.plans as Tier[]).filter((t) => t.isActive));
     setNeedsAge(Boolean(plansJson.needsAge));
+    setFreeUntil(typeof plansJson.freeUntil === 'string' ? plansJson.freeUntil : null);
     setSub(subJson?.subscription ?? null);
     setCurrentPlan(subJson?.plan ?? null);
     setLoading(false);
@@ -176,6 +184,14 @@ export default function MenteeSubscriptionPage() {
     }
   };
 
+  // A membership counts while it's live and not past its end date.
+  const hasMembership = Boolean(
+    sub &&
+      currentPlan &&
+      (sub.status === 'active' || sub.status === 'trial' || sub.status === 'paused') &&
+      (!sub.expires_at || new Date(sub.expires_at).getTime() > Date.now())
+  );
+
   if (loading) {
     return (
       <div className={styles.page}>
@@ -200,11 +216,23 @@ export default function MenteeSubscriptionPage() {
         </div>
       )}
 
-      {sub && sub.status !== 'cancelled' && currentPlan && (
+      {!hasMembership && !needsAge && (
+        <div className={styles.currentPlan}>
+          <div className={styles.currentLabel}>Current Plan</div>
+          <div className={styles.currentName}>Free access</div>
+          <div className={styles.renewDate}>
+            {freeUntil
+              ? `Your free access lasts until ${formatLongDate(freeUntil)}, when your join code expires. Choose a membership below before then to keep your account; after that date it is deactivated.`
+              : 'Your free access has no end date. Choose a membership below any time for full access.'}
+          </div>
+        </div>
+      )}
+
+      {hasMembership && sub && currentPlan && (
         <div className={styles.currentPlan}>
           <div className={styles.currentLabel}>Current Plan</div>
           <div className={styles.currentName}>{currentPlan.name}</div>
-          {isPaid(currentPlan) && (
+          {isPaid(currentPlan) && !sub.granted_by && (
             <div className={styles.currentPrice}>
               {sub.billing_cycle === 'yearly' || !(Number(currentPlan.monthly_price) > 0)
                 ? `${formatPrice(Number(currentPlan.yearly_price ?? 0))}/year`
@@ -220,13 +248,23 @@ export default function MenteeSubscriptionPage() {
               get your plan back.
             </div>
           )}
-          {sub.expires_at && isPaid(currentPlan) && (
+          {sub.granted_by ? (
             <div className={styles.renewDate}>
-              {sub.auto_renew === false ? 'Ends' : 'Renews'}{' '}
-              {new Date(sub.expires_at).toLocaleDateString()}
+              Granted by the M2D team, at no charge.{' '}
+              {sub.expires_at
+                ? `Full access until ${formatLongDate(sub.expires_at)}.`
+                : 'No end date.'}
             </div>
+          ) : (
+            sub.expires_at &&
+            isPaid(currentPlan) && (
+              <div className={styles.renewDate}>
+                {sub.auto_renew === false ? 'Ends' : 'Renews'}{' '}
+                {new Date(sub.expires_at).toLocaleDateString()}
+              </div>
+            )
           )}
-          {isPaid(currentPlan) ? (
+          {sub.granted_by ? null : isPaid(currentPlan) ? (
             <div className={styles.planActions}>
               {sub.stripe_subscription_id && (
                 <button
@@ -307,7 +345,6 @@ export default function MenteeSubscriptionPage() {
               <div className={styles.tierArtWrap}>
                 <TierArt theme={theme} className={themes.art} />
               </div>
-              {tier.ageLabel && <div className={styles.tierAge}>{tier.ageLabel}</div>}
               <div className={styles.tierName}>{tier.name}</div>
               {tier.pricePerYear > 0 ? (
                 <div className={styles.tierPrice}>

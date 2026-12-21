@@ -51,8 +51,18 @@ export async function GET() {
       });
     }
 
+    // Only the approved profile fields; onboarding answers and account
+    // details stay private.
     return NextResponse.json({
-      mentor,
+      mentor: {
+        id: mentor.id,
+        full_name: mentor.full_name,
+        avatar_url: mentor.avatar_url,
+        bio: mentor.bio,
+        expertise: mentor.expertise,
+        city: mentor.city,
+        country: mentor.country,
+      },
       matchStatus: mentorship.status,
     });
   } catch (error) {

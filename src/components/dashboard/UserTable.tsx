@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Switch from '@/components/ui/Switch';
+import { GRANT_DURATIONS, type GrantDuration } from '@/lib/free-access';
 import styles from './UserTable.module.css';
 
 interface Tier {
@@ -9,6 +10,8 @@ interface Tier {
   name: string;
   pricePerMonth?: number;
   isActive?: boolean;
+  /** 'mentee', 'mentor', or null for anyone. */
+  audience?: string | null;
 }
 
 interface User {
@@ -20,8 +23,23 @@ interface User {
 
   role: "admin" | "mentor" | "mentee";
 
-  /** Sign-in blocked by an admin; reversible. */
+  /** Sign-in blocked; reversible. */
   deactivated?: boolean;
+
+  /** 'admin' or 'free_expired' (free access ran out with no membership). */
+  deactivatedReason?: string | null;
+
+  /** When free access ends without a membership; null = never. */
+  freeUntil?: string | null;
+
+  /** End of the current membership; null = no end. */
+  accessUntil?: string | null;
+
+  /** The current membership was granted by an admin. */
+  granted?: boolean;
+
+  /** Pays by card through Stripe, renewing. */
+  paysByCard?: boolean;
 
   /** Mentors only: false means a legacy member, not offered new matches. */
   availableForMatching?: boolean;
@@ -40,6 +58,9 @@ interface User {
 
   expertise?: string;
 }
+
+const formatDate = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
 interface UserTableProps {
   users: User[];
@@ -66,34 +87,72 @@ export default function UserTable({ users: initialUsers, tiers, currentUserId }:
     setTimeout(() => setActionMsg(''), 4000);
   };
 
-  const handlePlan = async (u: User, planId: string) => {
-    const tier = tiers.find((t) => t._id === planId);
-    if (
-      !tier ||
-      !window.confirm(
-        `Put ${u.name || u.email} on the ${tier.name} plan? It starts now, runs for a month, and unlocks that plan's features on their next page load.`
-      )
-    ) {
-      return;
-    }
-    setBusyId(u._id);
-    const res = await fetch(`/api/admin/users/${u._id}`, {
+  // Grant dialog: give a member a membership for a set time.
+  const [toGrant, setToGrant] = useState<User | null>(null);
+  const [grantPlan, setGrantPlan] = useState('');
+  const [grantDuration, setGrantDuration] = useState<GrantDuration>('3m');
+  const [grantDate, setGrantDate] = useState('');
+  const [grantError, setGrantError] = useState('');
+
+  const plansFor = (u: User) =>
+    tiers.filter((t) => t.isActive !== false && (!t.audience || t.audience === u.role));
+
+  const openGrant = (u: User) => {
+    const options = plansFor(u);
+    setToGrant(u);
+    setGrantPlan(
+      options.some((t) => t._id === u.subscriptionTierId)
+        ? (u.subscriptionTierId as string)
+        : (options[0]?._id ?? '')
+    );
+    setGrantDuration('3m');
+    setGrantDate('');
+    setGrantError('');
+  };
+
+  const handleGrant = async () => {
+    if (!toGrant) return;
+    setBusyId(toGrant._id);
+    setGrantError('');
+    const res = await fetch(`/api/admin/users/${toGrant._id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ planId }),
+      body: JSON.stringify({
+        grant: {
+          planId: grantPlan,
+          duration: grantDuration,
+          date: grantDuration === 'date' ? grantDate : undefined,
+        },
+      }),
     });
+    const data = await res.json().catch(() => ({}));
     setBusyId(null);
-    if (res.ok) {
-      setUsers((prev) =>
-        prev.map((x) =>
-          x._id === u._id ? { ...x, subscriptionTierId: planId, subscriptionStatus: 'active' } : x
-        )
-      );
-      flash('success', `${tier.name} plan set.`);
-    } else {
-      const data = await res.json().catch(() => ({}));
-      flash('error', data.error ?? 'Could not set the plan.');
+    if (!res.ok) {
+      setGrantError(data.error ?? 'Could not grant the membership.');
+      return;
     }
+    const target = toGrant;
+    setUsers((prev) =>
+      prev.map((x) =>
+        x._id === target._id
+          ? {
+              ...x,
+              subscriptionTierId: grantPlan,
+              subscriptionStatus: 'active',
+              accessUntil: data.until ?? null,
+              granted: true,
+              paysByCard: false,
+              deactivated: x.deactivatedReason === 'free_expired' ? false : x.deactivated,
+              deactivatedReason: x.deactivatedReason === 'free_expired' ? null : x.deactivatedReason,
+            }
+          : x
+      )
+    );
+    setToGrant(null);
+    flash(
+      'success',
+      `${target.name || target.email} has full access ${data.until ? `until ${formatDate(data.until)}` : 'with no end date'}.`
+    );
   };
 
   const handleActive = async (u: User, active: boolean) => {
@@ -207,7 +266,25 @@ export default function UserTable({ users: initialUsers, tiers, currentUserId }:
   };
 
   const tierName = (tierId?: string) =>
-    tierId ? (tiers.find((t) => t._id === tierId)?.name ?? tierId) : '-';
+    tierId ? (tiers.find((t) => t._id === tierId)?.name ?? 'Plan') : '-';
+
+  const accessEnded = (u: User) =>
+    Boolean(u.accessUntil) && new Date(u.accessUntil as string).getTime() <= Date.now();
+
+  // What a member can use right now, in a few words.
+  const accessLabel = (u: User) => {
+    const active = u.subscriptionTierId && u.subscriptionStatus === 'active' && !accessEnded(u);
+    if (active) {
+      const name = tierName(u.subscriptionTierId);
+      if (u.paysByCard) return name;
+      return u.accessUntil ? `${name} until ${formatDate(u.accessUntil)}` : `${name}, no end date`;
+    }
+    if (u.deactivatedReason === 'free_expired') return 'Free access ended';
+    if (!u.freeUntil) return 'Free, no end date';
+    return new Date(u.freeUntil).getTime() > Date.now()
+      ? `Free until ${formatDate(u.freeUntil)}`
+      : 'Free access ended';
+  };
 
   return (
     <div>
@@ -316,25 +393,21 @@ export default function UserTable({ users: initialUsers, tiers, currentUserId }:
                   </td>
                   <td>
                     {u.role !== 'admin' ? (
-                      <select
-                        aria-label={`Plan for ${u.name || u.email}`}
-                        value={u.subscriptionTierId || ''}
-                        disabled={busyId === u._id}
-                        onChange={(e) => handlePlan(u, e.target.value)}
-                        className={`${styles.roleSelect} ${styles.planSelect}`}
-                      >
-                        {!u.subscriptionTierId && <option value="">No plan</option>}
-                        {u.subscriptionTierId && !tiers.some((t) => t._id === u.subscriptionTierId) && (
-                          <option value={u.subscriptionTierId}>{tierName(u.subscriptionTierId)}</option>
+                      <div className={styles.access}>
+                        <span className={styles.accessText}>{accessLabel(u)}</span>
+                        {u.paysByCard ? (
+                          <span className={styles.accessNote}>Pays by card</span>
+                        ) : (
+                          <button
+                            type="button"
+                            className={styles.linkBtn}
+                            disabled={busyId === u._id}
+                            onClick={() => openGrant(u)}
+                          >
+                            {u.granted && !accessEnded(u) ? 'Change grant' : 'Grant access'}
+                          </button>
                         )}
-                        {tiers
-                          .filter((t) => t.isActive !== false || t._id === u.subscriptionTierId)
-                          .map((t) => (
-                            <option key={t._id} value={t._id}>
-                              {t.name}
-                            </option>
-                          ))}
-                      </select>
+                      </div>
                     ) : (
                       '-'
                     )}
@@ -345,8 +418,14 @@ export default function UserTable({ users: initialUsers, tiers, currentUserId }:
                       : '-'}
                   </td>
                   <td>
-                    <span className={`${styles.badge} ${u.deactivated ? styles['badge-cancelled'] : styles['badge-active']}`}>
-                      {u.deactivated ? 'Deactivated' : 'Active'}
+                    <span
+                      className={`${styles.badge} ${styles.badgePlain} ${u.deactivated ? styles['badge-cancelled'] : styles['badge-active']}`}
+                    >
+                      {u.deactivated
+                        ? u.deactivatedReason === 'free_expired'
+                          ? 'Free ended'
+                          : 'Deactivated'
+                        : 'Active'}
                     </span>
                   </td>
                   <td className={styles.actionsCell}>
@@ -354,14 +433,16 @@ export default function UserTable({ users: initialUsers, tiers, currentUserId }:
                       <span className={styles.youLabel}>You</span>
                     ) : (
                       <>
-                        <button
-                          type="button"
-                          className={styles.actionBtn}
-                          disabled={busyId === u._id}
-                          onClick={() => handleActive(u, Boolean(u.deactivated))}
-                        >
-                          {u.deactivated ? 'Reactivate' : 'Deactivate'}
-                        </button>
+                        {u.deactivatedReason !== 'free_expired' && (
+                          <button
+                            type="button"
+                            className={styles.actionBtn}
+                            disabled={busyId === u._id}
+                            onClick={() => handleActive(u, Boolean(u.deactivated))}
+                          >
+                            {u.deactivated ? 'Reactivate' : 'Deactivate'}
+                          </button>
+                        )}
                         <button
                           type="button"
                           className={`${styles.actionBtn} ${styles.dangerBtn}`}
@@ -435,6 +516,111 @@ export default function UserTable({ users: initialUsers, tiers, currentUserId }:
                 }
               >
                 {busyId ? 'Deleting…' : 'Delete permanently'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {toGrant && (
+        <div className={styles.overlay} onClick={() => busyId || setToGrant(null)}>
+          <div
+            className={styles.dialog}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="grant-title"
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.key === 'Escape' && !busyId && setToGrant(null)}
+          >
+            <h2 id="grant-title" className={styles.dialogTitle}>
+              Grant access to {toGrant.name || toGrant.email}
+            </h2>
+            <p className={styles.dialogText}>
+              They get the plan&apos;s full access at no charge, starting on their next page load.
+              When it ends they go back to free access
+              {toGrant.freeUntil ? `, which ends ${formatDate(toGrant.freeUntil)}` : ''}.
+            </p>
+
+            <label className={styles.dialogLabel} htmlFor="grant-plan">
+              Plan
+            </label>
+            <select
+              id="grant-plan"
+              value={grantPlan}
+              onChange={(e) => setGrantPlan(e.target.value)}
+              className={styles.select}
+            >
+              {plansFor(toGrant).map((t) => (
+                <option key={t._id} value={t._id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+
+            <fieldset className={styles.grantFieldset}>
+              <legend className={styles.dialogLabel}>How long</legend>
+              <div className={styles.grantOptions}>
+                {[
+                  ...GRANT_DURATIONS.map((d) => ({ value: d.value as GrantDuration, label: d.label })),
+                  { value: 'date' as GrantDuration, label: 'Until a date' },
+                  { value: 'forever' as GrantDuration, label: 'No end date' },
+                ].map((d) => (
+                  <label
+                    key={d.value}
+                    className={`${styles.grantOption} ${grantDuration === d.value ? styles.grantOptionOn : ''}`}
+                  >
+                    <input
+                      type="radio"
+                      name="grant-duration"
+                      value={d.value}
+                      checked={grantDuration === d.value}
+                      onChange={() => setGrantDuration(d.value)}
+                    />
+                    {d.label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            {grantDuration === 'date' && (
+              <>
+                <label className={styles.dialogLabel} htmlFor="grant-date">
+                  Last day of access
+                </label>
+                <input
+                  id="grant-date"
+                  type="date"
+                  value={grantDate}
+                  min={new Date(Date.now() + 86400000).toISOString().slice(0, 10)}
+                  onChange={(e) => setGrantDate(e.target.value)}
+                  className={styles.searchInput}
+                />
+              </>
+            )}
+
+            {grantError && (
+              <p className={styles.dialogError} role="alert">
+                {grantError}
+              </p>
+            )}
+            <div className={styles.dialogActions}>
+              <button
+                type="button"
+                className={styles.actionBtn}
+                onClick={() => setToGrant(null)}
+                disabled={Boolean(busyId)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className={`${styles.actionBtn} ${styles.primarySolid}`}
+                onClick={handleGrant}
+                disabled={
+                  Boolean(busyId) || !grantPlan || (grantDuration === 'date' && !grantDate)
+                }
+              >
+                {busyId ? 'Granting…' : 'Grant access'}
               </button>
             </div>
           </div>

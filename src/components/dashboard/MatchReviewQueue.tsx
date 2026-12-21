@@ -95,7 +95,7 @@ function aiWarn(ai: AiInfo) {
 function aiSummary(ai: AiInfo) {
   const budget = `$${ai.budgetUsd.toFixed(2)}`;
   if (!ai.enabled) {
-    return 'AI matching is off (no API key set). Weaker matches come straight here.';
+    return 'AI matching is off. Every match that is not a clear winner comes here for a person to review.';
   }
   if (ai.budgetExhausted) {
     return `This month's AI budget (${budget}) is used up. Weaker matches come straight here until next month.`;
@@ -183,9 +183,8 @@ export default function MatchReviewQueue({ onResolved }: { onResolved: () => voi
       <p className={styles.hint}>
         Mentees are scored against every mentor with room: interests 30%, career goals 25%,
         motivations 20%, what they&apos;re looking for 15%, what success means 10%. A strong,
-        complete, clear winner (60%+) is paired automatically. Partial fits go to AI only when
-        enough mentors have room; everything else, and any AI pick below its threshold, comes
-        here.
+        complete, clear winner (60%+) is paired automatically. Everything else comes here for
+        the M2D team to review.
       </p>
 
       {ai && <p className={`${styles.aiBanner} ${aiWarn(ai) ? styles.aiBannerWarn : ''}`}>{aiSummary(ai)}</p>}

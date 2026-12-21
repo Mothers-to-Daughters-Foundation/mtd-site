@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useNotifications } from "@/providers/NotificationProvider";
 
 import BugReportButton from "@/components/BugReportButton";
+import { isDisabledPath } from "@/lib/features";
 import styles from "./DashboardSidebar.module.css";
 
 const supabase = createClient();
@@ -121,12 +122,14 @@ export default function DashboardSidebar() {
     loadUser();
   }, [router]);
 
-  const navItems =
+  // Links to switched-off features (messaging, scheduling) are hidden.
+  const navItems = (
     role === "admin"
       ? adminNav
       : role === "mentor"
       ? mentorNav
-      : menteeNav;
+      : menteeNav
+  ).filter((item) => !isDisabledPath(item.href));
 
   const roleLabel =
     role === "admin"

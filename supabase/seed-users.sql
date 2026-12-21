@@ -6,9 +6,9 @@
 --
 --   Role    | Email                      | Password
 --   --------|----------------------------|------------------
---   Mentee  | test@mtd.org               | Test1234!
---   Mentor  | mentor@mtd.org             | Test1234!
---   Admin   | admin@mtd.org              | Admin1234!
+--   Mentee  | test@m2d.test               | Test1234!
+--   Mentor  | mentor@m2d.test             | Test1234!
+--   Admin   | admin@m2d.test              | Admin1234!
 --
 -- ⚠️  IMPORTANT: Change these passwords immediately after your first login in production.
 -- ⚠️  This script is safe to run multiple times, it uses ON CONFLICT DO NOTHING.
@@ -25,7 +25,7 @@ DECLARE
   admin_uid  uuid := gen_random_uuid();
 BEGIN
 
-  -- ── Mentee (test@mtd.org / Test1234!) ──────────────────────────────────────
+  -- ── Mentee (test@m2d.test / Test1234!) ──────────────────────────────────────
   INSERT INTO auth.users (
     id, instance_id, aud, role,
     email, encrypted_password,
@@ -38,17 +38,17 @@ BEGIN
     test_uid,
     '00000000-0000-0000-0000-000000000000',
     'authenticated', 'authenticated',
-    'test@mtd.org',
+    'test@m2d.test',
     crypt('Test1234!', gen_salt('bf')),
     now(), now(), now(),
     '{"provider":"email","providers":["email"]}'::jsonb,
     '{"full_name":"Test Mentee"}'::jsonb,
     false, '', ''
   WHERE NOT EXISTS (
-    SELECT 1 FROM auth.users WHERE email = 'test@mtd.org'
+    SELECT 1 FROM auth.users WHERE email = 'test@m2d.test'
   );
 
-  -- ── Mentor (mentor@mtd.org / Test1234!) ────────────────────────────────────
+  -- ── Mentor (mentor@m2d.test / Test1234!) ────────────────────────────────────
   INSERT INTO auth.users (
     id, instance_id, aud, role,
     email, encrypted_password,
@@ -61,17 +61,17 @@ BEGIN
     mentor_uid,
     '00000000-0000-0000-0000-000000000000',
     'authenticated', 'authenticated',
-    'mentor@mtd.org',
+    'mentor@m2d.test',
     crypt('Test1234!', gen_salt('bf')),
     now(), now(), now(),
     '{"provider":"email","providers":["email"]}'::jsonb,
     '{"full_name":"Test Mentor"}'::jsonb,
     false, '', ''
   WHERE NOT EXISTS (
-    SELECT 1 FROM auth.users WHERE email = 'mentor@mtd.org'
+    SELECT 1 FROM auth.users WHERE email = 'mentor@m2d.test'
   );
 
-  -- ── Admin (admin@mtd.org / Admin1234!) ─────────────────────────────────────
+  -- ── Admin (admin@m2d.test / Admin1234!) ─────────────────────────────────────
   INSERT INTO auth.users (
     id, instance_id, aud, role,
     email, encrypted_password,
@@ -84,14 +84,14 @@ BEGIN
     admin_uid,
     '00000000-0000-0000-0000-000000000000',
     'authenticated', 'authenticated',
-    'admin@mtd.org',
+    'admin@m2d.test',
     crypt('Admin1234!', gen_salt('bf')),
     now(), now(), now(),
     '{"provider":"email","providers":["email"]}'::jsonb,
     '{"full_name":"M2D Admin"}'::jsonb,
     false, '', ''
   WHERE NOT EXISTS (
-    SELECT 1 FROM auth.users WHERE email = 'admin@mtd.org'
+    SELECT 1 FROM auth.users WHERE email = 'admin@m2d.test'
   );
 
   -- 2. Create user_profiles rows
@@ -99,17 +99,17 @@ BEGIN
 
   INSERT INTO public.user_profiles (id, full_name, role)
   SELECT id, 'Test Mentee', 'mentee'
-  FROM auth.users WHERE email = 'test@mtd.org'
+  FROM auth.users WHERE email = 'test@m2d.test'
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.user_profiles (id, full_name, role)
   SELECT id, 'Test Mentor', 'mentor'
-  FROM auth.users WHERE email = 'mentor@mtd.org'
+  FROM auth.users WHERE email = 'mentor@m2d.test'
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.user_profiles (id, full_name, role)
   SELECT id, 'M2D Admin', 'admin'
-  FROM auth.users WHERE email = 'admin@mtd.org'
+  FROM auth.users WHERE email = 'admin@m2d.test'
   ON CONFLICT (id) DO NOTHING;
 
 END $$;
@@ -118,4 +118,4 @@ END $$;
 SELECT u.email, p.full_name, p.role
 FROM auth.users u
 JOIN public.user_profiles p ON p.id = u.id
-WHERE u.email IN ('test@mtd.org', 'mentor@mtd.org', 'admin@mtd.org');
+WHERE u.email IN ('test@m2d.test', 'mentor@m2d.test', 'admin@m2d.test');

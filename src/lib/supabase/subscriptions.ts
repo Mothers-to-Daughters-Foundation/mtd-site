@@ -112,8 +112,13 @@ export async function activateSubscription(input: {
   userId: string;
   planId: string;
   billingCycle?: "monthly" | "yearly";
-  /** Paid-through date from the payment provider. Defaults to one cycle from now. */
-  expiresAt?: string;
+  /**
+   * Paid-through date from the payment provider, or a grant's end. Defaults to
+   * one cycle from now; null means no end (an open-ended admin grant).
+   */
+  expiresAt?: string | null;
+  /** The admin who granted this membership by hand, if it was granted. */
+  grantedBy?: string | null;
   autoRenew?: boolean;
   stripeSubscriptionId?: string | null;
 }): Promise<{ ok: boolean; error?: string }> {
@@ -132,7 +137,8 @@ export async function activateSubscription(input: {
 
     const now = new Date();
     const nowIso = now.toISOString();
-    const expiresAt = input.expiresAt ?? computeExpiry(now, cycle);
+    const expiresAt =
+      input.expiresAt === undefined ? computeExpiry(now, cycle) : input.expiresAt;
 
     const { data: existing } = await admin
       .from("subscriptions")
@@ -154,6 +160,8 @@ export async function activateSubscription(input: {
       // Set by the admin picker too (to null), so a hand-picked plan is never
       // mistaken for a Stripe-billed one.
       stripe_subscription_id: input.stripeSubscriptionId ?? null,
+      granted_by: input.grantedBy ?? null,
+      granted_at: input.grantedBy ? nowIso : null,
     };
 
     let currentId: string;

@@ -8,12 +8,22 @@ import {
 } from "@/lib/supabase/user-admin";
 import { createAuditLog } from "@/lib/audit";
 import { activateSubscription } from "@/lib/supabase/subscriptions";
+import { grantEnd } from "@/lib/free-access";
+import { loadFreeAccess } from "@/lib/supabase/free-access";
 import { z } from "zod";
 
 const schema = z.union([
   z.object({ role: z.enum(["admin", "mentor", "mentee"]) }),
   z.object({ active: z.boolean() }),
-  z.object({ planId: z.string().uuid() }),
+  z.object({
+    grant: z.object({
+      planId: z.string({ error: "Choose a plan." }).uuid("Choose a plan."),
+      duration: z.enum(["1m", "3m", "6m", "12m", "date", "forever"], {
+        error: "Choose how long the membership lasts.",
+      }),
+      date: z.string().optional(),
+    }),
+  }),
   z.object({ availableForMatching: z.boolean() }),
 ]);
 
@@ -65,9 +75,23 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     return NextResponse.json({ availableForMatching: body.availableForMatching });
   }
 
-  // Put a member on a plan by hand, e.g. a sponsored or comped membership.
-  // Takes effect on their next page load.
-  if ("planId" in body) {
+  // Grant a member a membership by hand (sponsored or comped) for a set time.
+  // Full access starts on their next page load and ends on the chosen date.
+  if ("grant" in body) {
+    const { planId, duration, date } = body.grant;
+    const end = grantEnd(duration, date, new Date());
+    if (!end.ok) return NextResponse.json({ error: end.error }, { status: 400 });
+
+    const { data: target } = await admin
+      .from("user_profiles")
+      .select("role, deactivated_reason")
+      .eq("id", params.id)
+      .maybeSingle();
+    if (!target) return NextResponse.json({ error: "User not found." }, { status: 404 });
+    if (target.role === "admin") {
+      return NextResponse.json({ error: "Admins already have full access." }, { status: 400 });
+    }
+
     // A card-paying member's plan lives in Stripe; overriding it here would
     // leave Stripe charging them for the old one.
     const { data: current } = await admin
@@ -85,17 +109,33 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
         { status: 409 }
       );
     }
-    const result = await activateSubscription({ userId: params.id, planId: body.planId });
+    const result = await activateSubscription({
+      userId: params.id,
+      planId,
+      billingCycle: "yearly",
+      expiresAt: end.until,
+      autoRenew: false,
+      grantedBy: auth.user.id,
+    });
     if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 });
+
+    // A member whose free access had ended gets their account back.
+    if (target.deactivated_reason === "free_expired") {
+      const { error } = await setUserActive(admin, params.id, true);
+      if (error) console.error("[admin/users grant reactivate]", error);
+    }
+
     await createAuditLog({
       userId: auth.user.id,
-      action: "set_user_plan",
+      action: "grant_membership",
       tableName: "subscriptions",
       recordId: params.id,
-      description: "Set a member's plan",
-      newValues: { planId: body.planId },
+      description: end.until
+        ? `Granted a membership until ${end.until.slice(0, 10)}`
+        : "Granted a membership with no end date",
+      newValues: { planId, until: end.until },
     });
-    return NextResponse.json({ planId: body.planId, status: "active" });
+    return NextResponse.json({ planId, until: end.until, status: "active" });
   }
 
   // Deactivating, or taking away admin, must not lock the panel out.
@@ -106,6 +146,20 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
   }
 
   if ("active" in body) {
+    if (body.active) {
+      // Reactivating alone would be undone on their next visit: their free
+      // access is still over. A membership grant brings them back instead.
+      const state = await loadFreeAccess(admin, params.id);
+      if (state.kind === "expired") {
+        return NextResponse.json(
+          {
+            error:
+              "This member's free access has ended. Use Grant access to give them a membership; that reactivates the account.",
+          },
+          { status: 409 }
+        );
+      }
+    }
     const { error } = await setUserActive(admin, params.id, body.active);
     if (error) return NextResponse.json({ error }, { status: 500 });
     await createAuditLog({

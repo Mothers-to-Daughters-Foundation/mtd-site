@@ -44,22 +44,39 @@ export default async function AdminUsersPage() {
   const [users, plans, deactivated, currentSubs, legacy] = await Promise.all([
     getAllUsers(),
     getAllPlans(),
-    // Empty until migration 0017 adds the column; the query just errors.
+    // Deactivation and free-access end per user. Needs migrations 0017 and 0020.
     admin
       .from("user_profiles")
-      .select("id")
-      .not("deactivated_at", "is", null)
-      .then(({ data }) => new Set((data ?? []).map((r) => r.id as string))),
+      .select("id, deactivated_at, deactivated_reason, free_until")
+      .then(
+        ({ data }) =>
+          new Map(
+            (data ?? []).map((r) => [
+              r.id as string,
+              {
+                deactivated: Boolean(r.deactivated_at),
+                reason: (r.deactivated_reason as string | null) ?? null,
+                freeUntil: (r.free_until as string | null) ?? null,
+              },
+            ])
+          )
+      ),
     admin
       .from("subscriptions")
-      .select("user_id, plan_id, status")
+      .select("user_id, plan_id, status, expires_at, granted_by, stripe_subscription_id, auto_renew")
       .eq("is_current", true)
       .then(
         ({ data }) =>
           new Map(
             (data ?? []).map((s) => [
               s.user_id as string,
-              { planId: s.plan_id as string, status: s.status as string },
+              {
+                planId: s.plan_id as string,
+                status: s.status as string,
+                until: (s.expires_at as string | null) ?? null,
+                granted: Boolean(s.granted_by),
+                paysByCard: Boolean(s.stripe_subscription_id) && Boolean(s.auto_renew),
+              },
             ])
           )
       ),
@@ -81,7 +98,17 @@ export default async function AdminUsersPage() {
 
     role: u.role,
 
-    deactivated: deactivated.has(u.id),
+    deactivated: deactivated.get(u.id)?.deactivated ?? false,
+
+    deactivatedReason: deactivated.get(u.id)?.reason ?? null,
+
+    freeUntil: deactivated.get(u.id)?.freeUntil ?? null,
+
+    accessUntil: currentSubs.get(u.id)?.until ?? null,
+
+    granted: currentSubs.get(u.id)?.granted ?? false,
+
+    paysByCard: currentSubs.get(u.id)?.paysByCard ?? false,
 
     availableForMatching: !legacy.has(u.id),
 
@@ -111,6 +138,8 @@ export default async function AdminUsersPage() {
     description: plan.description,
 
     pricePerMonth: plan.monthly_price,
+
+    audience: plan.audience ?? null,
 
     features: [],
 

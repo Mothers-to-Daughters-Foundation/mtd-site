@@ -43,7 +43,12 @@ export async function checkCanRemove(
 }
 
 /** Block or restore sign-in. Reversible; nothing is deleted. */
-export async function setUserActive(admin: AdminClient, userId: string, active: boolean) {
+export async function setUserActive(
+  admin: AdminClient,
+  userId: string,
+  active: boolean,
+  reason: "admin" | "free_expired" = "admin"
+) {
   const { error: authError } = await admin.auth.admin.updateUserById(userId, {
     ban_duration: active ? "none" : BAN_FOREVER,
   });
@@ -51,7 +56,11 @@ export async function setUserActive(admin: AdminClient, userId: string, active: 
 
   const { error } = await admin
     .from("user_profiles")
-    .update({ deactivated_at: active ? null : new Date().toISOString() })
+    .update(
+      active
+        ? { deactivated_at: null, deactivated_reason: null }
+        : { deactivated_at: new Date().toISOString(), deactivated_reason: reason }
+    )
     .eq("id", userId);
   if (error) {
     // Keep the two in step: undo the ban change if the profile didn't update.

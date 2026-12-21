@@ -31,7 +31,8 @@ const common = {
     error: 'Select your years of business experience.',
   }),
   aboutMe: z.string().trim().max(2000).default(''),
-  planId: z.string({ error: 'Choose a plan.' }).uuid('Choose a plan.'),
+  // A plan id, or 'free' to continue without paying until the join code expires.
+  planId: z.union([z.literal('free'), z.string().uuid()], { error: 'Choose a plan.' }),
   billingCycle: z.enum(['monthly', 'yearly']).optional(),
 };
 
@@ -101,24 +102,38 @@ export async function POST(request: Request) {
     );
   }
 
-  const { data: plan } = await admin
-    .from('plans')
-    .select('id, monthly_price, yearly_price, is_active, audience, min_age, max_age')
-    .eq('id', body.planId)
-    .single();
-  if (!plan || !plan.is_active) {
-    return NextResponse.json({ error: 'Plan not found.' }, { status: 400 });
-  }
-  if (!planFitsMember(plan, role, [age.age])) {
-    return NextResponse.json(
-      { error: "That plan isn't available for your age group. Please choose another." },
-      { status: 400 }
-    );
-  }
-  const options = billingOptions(plan);
-  const cycle = body.billingCycle ?? options[0];
-  if (isPaidPlan(plan) && (!cycle || !options.includes(cycle))) {
-    return NextResponse.json({ error: 'Choose annual or monthly.' }, { status: 400 });
+  const stayFree = body.planId === 'free';
+  let plan: {
+    id: string;
+    monthly_price: number | string;
+    yearly_price: number | string | null;
+    is_active: boolean;
+    audience: string | null;
+    min_age: number | null;
+    max_age: number | null;
+  } | null = null;
+  let cycle: 'monthly' | 'yearly' | undefined;
+  if (!stayFree) {
+    const { data } = await admin
+      .from('plans')
+      .select('id, monthly_price, yearly_price, is_active, audience, min_age, max_age')
+      .eq('id', body.planId)
+      .single();
+    plan = data;
+    if (!plan || !plan.is_active) {
+      return NextResponse.json({ error: 'Plan not found.' }, { status: 400 });
+    }
+    if (!planFitsMember(plan, role, [age.age])) {
+      return NextResponse.json(
+        { error: "That plan isn't available for your age group. Please choose another." },
+        { status: 400 }
+      );
+    }
+    const options = billingOptions(plan);
+    cycle = body.billingCycle ?? options[0];
+    if (isPaidPlan(plan) && (!cycle || !options.includes(cycle))) {
+      return NextResponse.json({ error: 'Choose annual or monthly.' }, { status: 400 });
+    }
   }
 
   const fields: Record<string, unknown> = {
@@ -158,6 +173,10 @@ export async function POST(request: Request) {
   if (metaError) console.error('[onboarding] auth metadata update', metaError);
 
   const home = `/dashboard/${role}`;
+  // Free: no membership; access lasts until the join code expires.
+  if (!plan) {
+    return NextResponse.json({ redirect: home });
+  }
   if (!isPaidPlan(plan)) {
     await activateSubscription({ userId: user.id, planId: plan.id });
     return NextResponse.json({ redirect: home });
