@@ -7,7 +7,6 @@ import { rateLimit } from '@/lib/rateLimit';
 // Name and age are collected during onboarding, not at sign-up.
 const registerSchema = z.object({
   email: z.string().email('Invalid email address'),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
   joinCode: z.string({ error: 'Enter your join code' }).trim().min(1, 'Enter your join code'),
 });
 
@@ -38,7 +37,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { email, password, joinCode } = parsed.data;
+    const { email, joinCode } = parsed.data;
 
     const supabase = createAdminClient();
 
@@ -71,10 +70,10 @@ export async function POST(req: NextRequest) {
       .maybeSingle();
     const freeUntil = codeRow?.expires_at ?? null;
 
-    // Create the auth user via Supabase Admin API (auto-confirms email)
+    // Create the auth user via Supabase Admin API (auto-confirms email). There
+    // is no password: members sign in with an emailed link.
     const { data: authData, error: authError } = await supabase.auth.admin.createUser({
       email,
-      password,
       email_confirm: true,
     });
 

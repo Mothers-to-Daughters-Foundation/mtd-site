@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import Anthropic from '@anthropic-ai/sdk';
 import { ApiError } from '@google/genai';
 import {
@@ -10,6 +10,11 @@ import {
   getAiConfig,
   type AiConfig,
 } from './ai-matching';
+
+// The real switch is off for launch; these tests check the config logic for
+// when it is turned back on.
+const flags = vi.hoisted(() => ({ messaging: false, scheduling: false, aiMatching: true }));
+vi.mock('./features', () => ({ FEATURES: flags }));
 
 const ENABLED: AiConfig = {
   enabled: true,
@@ -119,6 +124,9 @@ describe('classifyGeminiError', () => {
 });
 
 describe('getAiConfig', () => {
+  beforeEach(() => {
+    flags.aiMatching = true;
+  });
   afterEach(() => vi.unstubAllEnvs());
   const noKeys = () => {
     vi.stubEnv('GEMINI_API_KEY', '');
@@ -127,6 +135,12 @@ describe('getAiConfig', () => {
     vi.stubEnv('AI_MATCHING_MODEL', '');
   };
 
+  it('is off while the feature switch is off, even with a key', () => {
+    noKeys();
+    vi.stubEnv('GEMINI_API_KEY', 'test');
+    flags.aiMatching = false;
+    expect(getAiConfig().enabled).toBe(false);
+  });
   it('is off without an API key', () => {
     noKeys();
     expect(getAiConfig().enabled).toBe(false);

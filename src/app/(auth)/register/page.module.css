@@ -149,3 +149,9 @@
 .successMessage p {
   color: var(--text-secondary);
 }
+
+.hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}

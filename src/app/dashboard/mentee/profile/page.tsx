@@ -3,7 +3,6 @@
 import { useEffect, useState, FormEvent } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import AvatarUpload from '@/components/dashboard/AvatarUpload';
-import ChangePasswordForm from '@/components/dashboard/ChangePasswordForm';
 import styles from './page.module.css';
 import ContactFields, {
   contactFromStored,
@@ -218,7 +217,6 @@ export default function MenteeProfilePage() {
         </button>
       </form>
 
-      <ChangePasswordForm styles={styles} />
     </div>
   );
 }

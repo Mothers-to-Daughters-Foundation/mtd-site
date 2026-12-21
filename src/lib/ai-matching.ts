@@ -1,3 +1,4 @@
+import { FEATURES } from './features';
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { ApiError, GoogleGenAI } from '@google/genai';
@@ -95,7 +96,8 @@ export function getAiConfig(): AiConfig {
         : 'anthropic';
 
   return {
-    enabled: keys[provider] && process.env.AI_MATCHING_ENABLED !== 'false',
+    enabled:
+      FEATURES.aiMatching && keys[provider] && process.env.AI_MATCHING_ENABLED !== 'false',
     provider,
     model: process.env.AI_MATCHING_MODEL || DEFAULT_MODEL[provider],
     monthlyBudgetUsd: numberEnv('AI_MATCHING_MONTHLY_BUDGET_USD', 5),

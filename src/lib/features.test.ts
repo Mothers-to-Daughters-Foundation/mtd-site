@@ -14,3 +14,10 @@ describe('isDisabledPath', () => {
     (p) => expect(isDisabledPath(p)).toBe(false)
   );
 });
+
+describe('AI matching switch', () => {
+  it('is off for launch', async () => {
+    const { FEATURES } = await import('./features');
+    expect(FEATURES.aiMatching).toBe(false);
+  });
+});

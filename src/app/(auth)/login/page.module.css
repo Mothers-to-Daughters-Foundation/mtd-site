@@ -126,3 +126,35 @@
   color: #065f46;
   font-size: 0.875rem;
 }
+
+.sentHelp {
+  display: grid;
+  gap: var(--spacing-2);
+  padding: var(--spacing-4);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--surface-0, #fff);
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.sentHelp p {
+  margin: 0;
+}
+
+.secondaryButton {
+  width: 100%;
+  margin-top: var(--spacing-4);
+  padding: var(--spacing-3) var(--spacing-4);
+  border: 1.5px solid var(--brand-700);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--brand-700);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.secondaryButton:hover {
+  background: var(--brand-50, #f8eef3);
+}

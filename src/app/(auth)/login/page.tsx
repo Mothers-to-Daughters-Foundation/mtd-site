@@ -2,8 +2,8 @@
 
 import { useEffect, useState, FormEvent } from 'react';
 import Link from 'next/link';
-import { signIn } from '@/lib/supabase/auth';
-import { useRouter } from 'next/navigation';
+import { isRateLimitError, isUnknownAccountError, sendMagicLink } from '@/lib/supabase/auth';
+import { SUPPORT_EMAIL } from '@/lib/contact';
 import styles from './page.module.css';
 
 const DEACTIVATED_MESSAGE =
@@ -12,49 +12,102 @@ const DEACTIVATED_MESSAGE =
 const FREE_ENDED_MESSAGE =
   'Your free access ended when your join code expired, so this account is now deactivated. To choose a membership and reactivate it, contact connect@motherstodaughters.org.';
 
+const LINK_INVALID_MESSAGE =
+  'That sign-in link has expired or was already used. Enter your email and we will send a new one.';
+
+type Status = 'idle' | 'sending' | 'sent' | 'error';
+
 export default function LoginPage() {
-  const router = useRouter();
-  const [formData, setFormData] = useState({ email: '', password: '' });
-  const [status, setStatus] = useState<'idle' | 'submitting' | 'error'>('idle');
+  const [email, setEmail] = useState('');
+  const [status, setStatus] = useState<Status>('idle');
   const [errorMessage, setErrorMessage] = useState('');
 
-  // Sent here after a deactivated account's session was ended.
+  // Sent here after a deactivated account's session was ended, or from a bad link.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get('expired')) {
+    const message = params.get('expired')
+      ? FREE_ENDED_MESSAGE
+      : params.get('deactivated')
+        ? DEACTIVATED_MESSAGE
+        : params.get('link')
+          ? LINK_INVALID_MESSAGE
+          : '';
+    if (message) {
       setStatus('error');
-      setErrorMessage(FREE_ENDED_MESSAGE);
-    } else if (params.get('deactivated')) {
-      setStatus('error');
-      setErrorMessage(DEACTIVATED_MESSAGE);
+      setErrorMessage(message);
     }
   }, []);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
+      setStatus('error');
+      setErrorMessage('Enter the email address you joined with.');
+      return;
+    }
+
+    setStatus('sending');
+    setErrorMessage('');
+    const { error } = await sendMagicLink(email);
+
+    // An email with no account gets the same answer, so the form can't be
+    // used to find out who is a member.
+    if (error && !isUnknownAccountError(error.message)) {
+      setStatus('error');
+      setErrorMessage(
+        isRateLimitError(error.message, error.status)
+          ? 'A link was sent a moment ago. Wait a minute, then try again.'
+          : /banned/i.test(error.message)
+            ? DEACTIVATED_MESSAGE
+            : 'We could not send the link. Try again in a minute.'
+      );
+      return;
+    }
+    setStatus('sent');
   };
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
-  e.preventDefault();
+  if (status === 'sent') {
+    return (
+      <>
+        <div className={styles.header}>
+          <Link href="/" className={styles.logoLink}>
+            M2D
+          </Link>
+          <h1 className={styles.title}>Check your email</h1>
+          <p className={styles.subtitle}>
+            If there is an account for <strong>{email.trim()}</strong>, a sign-in link is on its
+            way. Open it to sign in. The link works once and expires after an hour.
+          </p>
+        </div>
 
-  setStatus("submitting");
-  setErrorMessage("");
+        <div className={styles.sentHelp}>
+          <p>No email after a few minutes? Check your spam folder.</p>
+          <p>
+            New to M2D?{' '}
+            <Link href="/register" className={styles.link}>
+              Create your account with a join code
+            </Link>{' '}
+            first.
+          </p>
+          <p>
+            Still stuck? Email{' '}
+            <a href={`mailto:${SUPPORT_EMAIL}`} className={styles.link}>
+              {SUPPORT_EMAIL}
+            </a>
+            .
+          </p>
+        </div>
 
-  const { error } = await signIn(
-    formData.email,
-    formData.password
-  );
-
-  if (error) {
-    setStatus("error");
-    setErrorMessage(
-      /banned/i.test(error.message) ? DEACTIVATED_MESSAGE : error.message
+        <button
+          type="button"
+          className={styles.secondaryButton}
+          onClick={() => setStatus('idle')}
+        >
+          Use a different email
+        </button>
+      </>
     );
-    return;
   }
-
-  router.push("/dashboard");
-};
 
   return (
     <>
@@ -63,7 +116,9 @@ export default function LoginPage() {
           M2D
         </Link>
         <h1 className={styles.title}>Welcome back</h1>
-        <p className={styles.subtitle}>Sign in to your account</p>
+        <p className={styles.subtitle}>
+          Enter your email and we will send you a link to sign in. No password needed.
+        </p>
       </div>
 
       <form onSubmit={handleSubmit} className={styles.form} noValidate>
@@ -73,30 +128,11 @@ export default function LoginPage() {
             type="email"
             id="email"
             name="email"
-            value={formData.email}
-            onChange={handleChange}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             required
             autoComplete="email"
             placeholder="you@example.com"
-          />
-        </div>
-
-        <div className={styles.field}>
-          <div className={styles.labelRow}>
-            <label htmlFor="password">Password</label>
-            <Link href="/forgot-password" className={styles.smallLink}>
-              Forgot password?
-            </Link>
-          </div>
-          <input
-            type="password"
-            id="password"
-            name="password"
-            value={formData.password}
-            onChange={handleChange}
-            required
-            autoComplete="current-password"
-            placeholder="••••••••"
           />
         </div>
 
@@ -106,12 +142,8 @@ export default function LoginPage() {
           </div>
         )}
 
-        <button
-          type="submit"
-          className={styles.submitButton}
-          disabled={status === 'submitting'}
-        >
-          {status === 'submitting' ? 'Signing in…' : 'Sign In'}
+        <button type="submit" className={styles.submitButton} disabled={status === 'sending'}>
+          {status === 'sending' ? 'Sending link…' : 'Email me a sign-in link'}
         </button>
       </form>
 

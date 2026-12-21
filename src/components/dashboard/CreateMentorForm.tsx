@@ -8,13 +8,7 @@ import MatchProfileFields, {
 } from './MatchProfileFields';
 import styles from './CreateMentorForm.module.css';
 
-function temporaryPassword() {
-  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
-  const bytes = crypto.getRandomValues(new Uint8Array(12));
-  return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
-}
-
-const EMPTY = { name: '', email: '', password: '', expertise: '', bio: '', maxMentees: '' };
+const EMPTY = { name: '', email: '', expertise: '', bio: '', maxMentees: '' };
 
 /** Admin-only: create a mentor's login and matching profile in one step. */
 export default function CreateMentorForm() {
@@ -24,7 +18,7 @@ export default function CreateMentorForm() {
   const [matching, setMatching] = useState<MentorMatchAnswers>(EMPTY_MENTOR_ANSWERS);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [created, setCreated] = useState<{ email: string; password: string } | null>(null);
+  const [created, setCreated] = useState<string | null>(null);
 
   const update = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -40,7 +34,6 @@ export default function CreateMentorForm() {
       body: JSON.stringify({
         name: form.name,
         email: form.email,
-        password: form.password,
         ...matching,
         expertise: form.expertise || undefined,
         bio: form.bio || undefined,
@@ -55,7 +48,7 @@ export default function CreateMentorForm() {
       return;
     }
 
-    setCreated({ email: form.email, password: form.password });
+    setCreated(form.email.trim());
     setForm(EMPTY);
     setMatching(EMPTY_MENTOR_ANSWERS);
     router.refresh();
@@ -73,14 +66,14 @@ export default function CreateMentorForm() {
     <form onSubmit={handleSubmit} className={styles.box}>
       <h2 className={styles.title}>Add mentor</h2>
       <p className={styles.hint}>
-        Mentors can&apos;t sign up themselves. Create the account here, then send them
-        their email and temporary password privately. They can change it under My Profile.
+        Create the mentor&apos;s account here. There is no password: tell them to go to Sign in
+        and enter this email, and they will get a sign-in link.
       </p>
 
       {created && (
         <div className={styles.success} role="status">
-          Created <strong>{created.email}</strong> with temporary password{' '}
-          <code>{created.password}</code>. Copy it now; it won&apos;t be shown again.
+          Created <strong>{created}</strong>. They can now sign in with a link sent to that
+          email.
         </div>
       )}
 
@@ -96,25 +89,6 @@ export default function CreateMentorForm() {
       </div>
 
       <div className={styles.row}>
-        <label className={styles.field}>
-          Temporary password
-          <span className={styles.inline}>
-            <input
-              name="password"
-              value={form.password}
-              onChange={update}
-              minLength={8}
-              required
-            />
-            <button
-              type="button"
-              className={styles.secondary}
-              onClick={() => setForm({ ...form, password: temporaryPassword() })}
-            >
-              Generate
-            </button>
-          </span>
-        </label>
         <label className={styles.field}>
           Mentees they&apos;d like at a time
           <input

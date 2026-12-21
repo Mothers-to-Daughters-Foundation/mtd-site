@@ -4,7 +4,6 @@ import { useEffect, useState, FormEvent } from 'react';
 import Switch from '@/components/ui/Switch';
 import { createClient } from '@/lib/supabase/client';
 import AvatarUpload from '@/components/dashboard/AvatarUpload';
-import ChangePasswordForm from '@/components/dashboard/ChangePasswordForm';
 import MatchProfileFields, {
   EMPTY_MENTOR_ANSWERS,
   type MentorMatchAnswers,
@@ -344,7 +343,6 @@ export default function MentorProfilePage() {
         </button>
       </form>
 
-      <ChangePasswordForm styles={styles} />
     </div>
   );
 }
