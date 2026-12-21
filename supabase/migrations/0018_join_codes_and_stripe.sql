@@ -33,12 +33,21 @@ alter table public.user_profiles
 -- Use up one place on a code, if it is still valid. Returns the code's id, or
 -- null when the code is unknown, revoked, expired or used up. Codes compare
 -- without case, spaces or dashes ("abcd efgh" matches "ABCD-EFGH").
+-- Skipped when 0019 has already replaced it with the version that also
+-- returns the code's role, so running this file again is safe.
+do $do$
+begin
+  if not exists (
+    select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname = 'redeem_join_code'
+  ) then
+    execute $fn$
 create or replace function public.redeem_join_code(p_code text)
 returns uuid
 language plpgsql
 security definer
 set search_path = public
-as $$
+as $body$
 declare
   redeemed uuid;
 begin
@@ -52,7 +61,11 @@ begin
   returning id into redeemed;
   return redeemed;
 end;
-$$;
+$body$;
+    $fn$;
+  end if;
+end
+$do$;
 
 -- Give a place back when sign-up fails after the code was redeemed.
 create or replace function public.release_join_code(p_id uuid)
